@@ -479,7 +479,7 @@ $('btnSaveCfg').onclick=()=>{
 };
 // Cho phép HCNS gửi 1 link cài sẵn: index.html#url=...&key=...
 (function(){ const h=new URLSearchParams(location.hash.slice(1));
-  if(h.get('url')){ cfg.url=h.get('url'); cfg.key=h.get('key')||''; localStorage.setItem(LS.url,cfg.url); localStorage.setItem(LS.key,cfg.key); history.replaceState(null,'',location.pathname); } })();
+  if(h.get('url')){ cfg.url=h.get('url'); cfg.key=h.get('key')||''; localStorage.setItem(LS.url,cfg.url); localStorage.setItem(LS.key,cfg.key); /* GIỮ #url=…&key=… trên thanh địa chỉ: iPhone 'Thêm vào MH chính' lưu nguyên link; app ngoài màn hình chính có bộ nhớ riêng nên cần link đầy đủ (sửa 09/12/2026) */ } })();
 khoiDong();
 </script>
 </body>
