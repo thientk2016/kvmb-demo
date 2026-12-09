@@ -210,19 +210,16 @@ function danhGia(vao, ra){
   const c=(data&&data.cauHinh)||DEMO.cauHinh, v=toMin(vao), r=toMin(ra), out=[];
   const gv=toMin(c.gioVao), gr=toMin(c.gioRa), ms=toMin(c.mocSang), mc=toMin(c.mocChieu), vc=toMin(c.vaoChieuMuonNhat), r7=toMin(c.raThuBay);
   const thuBay = new Date().getDay()===6;
+  // Chốt 01/10/2026 & 09/12/2026: đi muộn / về sớm / quên chấm VẪN ĐỦ CÔNG — chỉ ghi chuyên cần
   if (v!=null){
     if (v<=gv) out.push(['g','Vào đúng giờ']);
-    else if (v<=ms) out.push(['a',`Đi muộn ${v-gv} phút (vẫn đủ công)`]);
-    else if (thuBay) out.push(['r',`Vào sau ${c.mocSang} → mất công Thứ Bảy`]);
-    else if (v<=vc) out.push(['r',`Vào sau ${c.mocSang} → mất buổi sáng`]);
-    else out.push(['r',`Vào sau ${c.vaoChieuMuonNhat} → mất cả ngày`]);
+    else out.push(['a',`Đi muộn ${v-gv} phút — vẫn đủ công, ghi chuyên cần`]);
   }
+  const mocRa = thuBay ? r7 : gr;
   if (r!=null){
-    if (thuBay) out.push(r>=r7?['g','Đủ công Thứ Bảy']:['r',`Ra trước ${c.raThuBay} → mất công Thứ Bảy`]);
-    else if (r>=gr) out.push(['g','Về đúng giờ']);
-    else if (r>=mc) out.push(['a',`Về sớm ${gr-r} phút (vẫn đủ công)`]);
-    else out.push(['r',`Ra trước ${c.mocChieu} → mất buổi chiều`]);
-  } else if (v!=null) out.push(['a','Chưa chấm RA — quên chấm tan ca sẽ mất buổi chiều']);
+    if (r>=mocRa) out.push(['g', thuBay ? 'Đủ công Thứ Bảy' : 'Về đúng giờ']);
+    else out.push(['a',`Về sớm ${mocRa-r} phút — vẫn đủ công, ghi chuyên cần`]);
+  } else if (v!=null) out.push(['a','Chưa chấm RA — nhớ chấm khi về (quên chấm thì ghi chuyên cần)']);
   return out;
 }
 

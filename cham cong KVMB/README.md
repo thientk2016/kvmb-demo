@@ -16,11 +16,11 @@ App này **thay Timemark**, không cần dùng song song.
 Apps Script (apps-script/Code.gs) — lấy GIỜ MÁY CHỦ, so vị trí với "Danh mục dự án", lưu ảnh vào Drive
    ▼
 Google Sheets "Cham_cong_KVMB_App_2026"
-   ├─ Cấu hình              giờ chuẩn, mốc mất buổi, bật/tắt bắt buộc ảnh
+   ├─ Cấu hình              giờ chuẩn, bật/tắt bắt buộc ảnh, thư mục ảnh
    ├─ Danh mục NS           app đọc danh sách tên ("Đang làm việc")
    ├─ Danh mục dự án        toạ độ + bán kính 300m
    ├─ Nhật ký chấm công     app ghi: Ngày, Họ tên, Phòng, Giờ vào, Giờ ra, Địa điểm, link ảnh
-   │                        tự tính: Giờ công, Trạng thái (đi muộn/về sớm/mất buổi), Công ngày (1 / 0,5 / 0)
+   │                        tự tính: Giờ công, Trạng thái (đi muộn/về sớm/thiếu chấm — chỉ ghi chuyên cần), Công ngày (1 / 0,5 / 0)
    ├─ Bảng chấm công tháng  lưới công theo ngày + tổng công, số lần đi muộn/về sớm/thiếu chấm, phép năm
    ├─ Theo dõi phép         phép tích luỹ, đã dùng, còn lại
    ├─ Đơn từ app            HCNS chọn "Đã duyệt" → đơn TỰ ghi vào Nhật ký
@@ -29,8 +29,9 @@ Google Sheets "Cham_cong_KVMB_App_2026"
 
 Quy tắc ghi:
 - Mỗi người **1 dòng/ngày**. Chấm VÀO lần 2 → giữ giờ vào đầu tiên. Chấm RA nhiều lần → lấy lần **muộn nhất**.
-- Công ngày tính đúng Quy tắc chấm công 01/08/2026: sáng còn nếu vào ≤ 09:00; chiều còn nếu vào ≤ 14:00 và ra ≥ 17:00;
-  Thứ Bảy 0,5 công nếu vào ≤ 09:00 và ra ≥ 11:30. Các mốc sửa ở sheet *Cấu hình*.
+- Công ngày (chốt 01/10/2026, áp vào app 09/12/2026): có chấm VÀO hoặc RA = **1 công** (Thứ Bảy 0,5; Chủ nhật 0).
+  Đi muộn / về sớm / quên chấm **vẫn đủ công**, chỉ ghi chuyên cần (cột Trạng thái, Bảng tháng đếm số lần).
+  Chỉ trừ công khi có đơn nghỉ không lương được duyệt, hoặc HCNS ghi đè ở cột L.
 - Ngoài bán kính dự án → cột Địa điểm ghi `⚠ Ngoài phạm vi dự án — gần nhất: … Xm`.
 - Đơn được duyệt tự xử lý: *Quên chấm vào/tan ca* → điền giờ đề nghị; *Phép năm* → ghi ngày phép (0,5 hoặc 1);
   *Nghỉ không lương / ốm* cả ngày → công 0; *Công tác* → điền giờ hoặc đủ công; *OT* → chỉ ghi chú.
