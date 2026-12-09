@@ -65,6 +65,28 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:clamp(18px,3vw,3
 .win button{border:0;background:var(--ink);color:var(--bg);border-radius:999px;padding:12px 22px;min-height:44px;font-weight:600}
 .pause{position:absolute;inset:0;display:none;place-items:center;background:var(--paper);border-radius:6px;font-size:20px;color:var(--soft)}
 .pause.on{display:grid}
+.player{display:flex;align-items:center;gap:8px;color:var(--soft);font-size:15px}
+.player input,.win input{font:inherit;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;min-height:40px;width:180px}
+.player input:focus,.win input:focus{outline:3px solid var(--user);outline-offset:1px;border-color:var(--user)}
+.win label{display:block;font-size:13px;color:var(--soft);margin-bottom:6px}
+.win input{text-align:center;margin-bottom:14px;width:220px}
+.win .rank{font-weight:600;color:var(--ink)}
+.board-rec{margin-top:clamp(24px,4vw,44px);border-top:1.5px solid var(--line);padding-top:20px}
+.rec-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin-bottom:12px}
+.rec-head h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.01em}
+.rtabs{display:flex;gap:4px;flex-wrap:wrap}
+.rtabs button{border:1.5px solid var(--line);background:none;border-radius:999px;padding:6px 12px;min-height:36px;font-size:13px}
+.rtabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rec{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.rec th{text-align:left;font-weight:400;font-size:13px;color:var(--soft);padding:6px 8px;border-bottom:1.5px solid var(--line)}
+.rec td{padding:8px;border-bottom:1px solid var(--line)}
+.rec td.nm{font-weight:600;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec tr.me td{background:var(--same)}
+.rec .num{text-align:right}
+.rec-empty{color:var(--soft);font-size:14px;padding:10px 0}
+.rec-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--soft)}
+.linkbtn{border:0;background:none;padding:4px 0;color:var(--soft);text-decoration:underline;font-size:13px}
+@media(max-width:560px){.rec .hide-s{display:none}}
 @media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}.side{max-width:620px;width:100%;justify-self:center}
 .pad{grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}.k{min-height:54px;font-size:24px;border-radius:9px}.k small{display:none}.wide{grid-column:span 9}}
 @media(prefers-reduced-motion:reduce){.c.pop{animation:none}}
@@ -81,13 +103,16 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:clamp(18px,3vw,3
       <span>Gợi ý <b id="hints">3</b></span>
     </div>
   </div>
-  <div class="lv" id="lv" role="group" aria-label="Mức độ"></div>
+  <div style="display:grid;gap:10px;justify-items:end">
+    <label class="player">Người chơi <input id="pname" maxlength="24" placeholder="Nhập tên của bạn" autocomplete="nickname"></label>
+    <div class="lv" id="lv" role="group" aria-label="Mức độ"></div>
+  </div>
 </header>
 <main>
   <div class="boardbox">
     <div id="board" role="grid" aria-label="Bảng Sudoku"></div>
     <div class="pause" id="pause">Tạm dừng — bấm để chơi tiếp</div>
-    <div class="win" id="win"><div><h2>Hoàn thành!</h2><p id="winTxt"></p><button id="again">Ván mới</button></div></div>
+    <div class="win" id="win"><div><h2>Hoàn thành!</h2><p id="winTxt"></p><div id="winName"><label for="wname">Tên ghi vào bảng thành tích</label><input id="wname" maxlength="24" placeholder="Nhập tên của bạn"></div><button id="again">Ván mới</button></div></div>
   </div>
   <div class="side">
     <div class="tools">
@@ -101,6 +126,14 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:clamp(18px,3vw,3
     <p class="help">Bàn phím: <kbd>1</kbd>–<kbd>9</kbd> điền số, phím mũi tên di chuyển, <kbd>N</kbd> bật ghi chú, <kbd>Space</kbd> tạm dừng. Tiến trình được tự lưu trên trình duyệt này.</p>
   </div>
 </main>
+<section class="board-rec" aria-labelledby="recTitle">
+  <div class="rec-head">
+    <h2 id="recTitle">Bảng thành tích</h2>
+    <div class="rtabs" id="rtabs" role="group" aria-label="Chọn mức độ"></div>
+  </div>
+  <div id="recBody"></div>
+  <div class="rec-foot"><span>Xếp theo thời gian nhanh nhất, cùng thời gian thì ít lỗi hơn đứng trên. Lưu 10 ván tốt nhất mỗi mức, trên trình duyệt này.</span><button class="linkbtn" id="recClear">Xoá thành tích mức này</button></div>
+</section>
 </div>
 <script>
 {
@@ -148,7 +181,39 @@ function generate(clues){
 }
 
 let S,sel=-1,noteMode=false,timer=null,paused=false;
-const KEY="sudoku-vi-v1";
+const KEY="sudoku-vi-v1",RKEY="sudoku-vi-records",NKEY="sudoku-vi-name";
+let recLv=null;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=t=>{const h=t/3600|0,m=(t%3600)/60|0,s=t%60;return (h?h+":":"")+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")};
+function getRecs(){try{return JSON.parse(localStorage.getItem(RKEY))||{}}catch(e){return {}}}
+function setRecs(r){try{localStorage.setItem(RKEY,JSON.stringify(r))}catch(e){}}
+function getName(){try{return localStorage.getItem(NKEY)||""}catch(e){return ""}}
+function setName(n){try{localStorage.setItem(NKEY,n)}catch(e){}}
+const cleanName=n=>n.trim().replace(/\s+/g," ").slice(0,24);
+const sortRecs=a=>a.sort((x,y)=>x.time-y.time||x.miss-y.miss||x.hints-y.hints||x.at-y.at);
+function addRecord(){
+  const r=getRecs(),list=r[S.lv]||[];
+  const rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:cleanName($("pname").value)||"Ẩn danh",time:S.time,miss:S.miss,hints:3-S.hints,at:Date.now()};
+  list.push(rec);sortRecs(list);
+  const rank=list.findIndex(x=>x.id===rec.id)+1;
+  r[S.lv]=list.slice(0,10);setRecs(r);
+  S.recId=rank<=10?rec.id:null;
+  return rank;
+}
+function renameRecord(id,lv,name){
+  const r=getRecs(),x=(r[lv]||[]).find(e=>e.id===id);
+  if(x){x.name=name||"Ẩn danh";setRecs(r);renderRecs()}
+}
+function renderRecs(){
+  const lv=recLv||S?.lv||"medium";
+  $("rtabs").innerHTML=LV.map(l=>`<button data-rlv="${l[0]}" aria-pressed="${l[0]===lv}">${l[1]}</button>`).join("");
+  const list=getRecs()[lv]||[];
+  const me=S?.done?S.recId:null;
+  $("recBody").innerHTML=list.length?`<table class="rec"><thead><tr><th>#</th><th>Người chơi</th><th class="num">Thời gian</th><th class="num">Lỗi</th><th class="num hide-s">Gợi ý</th><th class="num hide-s">Ngày</th></tr></thead><tbody>${
+    list.map((e,i)=>`<tr class="${e.id===me?"me":""}"><td>${i+1}</td><td class="nm" title="${esc(e.name)}">${esc(e.name)}</td><td class="num">${fmt(e.time)}</td><td class="num">${e.miss}</td><td class="num hide-s">${e.hints}</td><td class="num hide-s">${new Date(e.at).toLocaleDateString("vi-VN")}</td></tr>`).join("")
+  }</tbody></table>`:`<div class="rec-empty">Chưa có ván nào hoàn thành ở mức ${LV.find(l=>l[0]===lv)[1]}.</div>`;
+  $("recClear").style.visibility=list.length?"visible":"hidden";
+}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.cells&&s.cells.length===81)return s}catch(e){}return null}
 
@@ -160,12 +225,12 @@ function newGame(lv){
     S={lv:L[0],given:puzzle.map(v=>v>0),cells:puzzle.slice(),sol:solution,notes:Array(81).fill(0),
        hist:[],time:0,miss:0,hints:3,done:false};
     sel=puzzle.findIndex(v=>!v);msgEl.textContent="";
-    $("win").classList.remove("on");setPaused(false);save();render();startTimer();
+    $("win").classList.remove("on");setPaused(false);recLv=null;save();render();renderRecs();startTimer();
   },20);
 }
 
 function startTimer(){clearInterval(timer);timer=setInterval(()=>{if(!paused&&!S.done&&!document.hidden){S.time++;showTime();if(S.time%5===0)save()}},1000)}
-function showTime(){const t=S.time,h=t/3600|0,m=(t%3600)/60|0,s=t%60;$("time").textContent=(h?h+":":"")+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")}
+function showTime(){$("time").textContent=fmt(S.time)}
 function setPaused(p){paused=p&&!S?.done;$("pause").classList.toggle("on",paused)}
 
 function render(){
@@ -219,8 +284,11 @@ function finish(popIdx){
   const anim=popIdx??sel;
   if(S.cells.every((x,i)=>x===S.sol[i])){
     S.done=true;clearInterval(timer);
-    $("winTxt").textContent=`Mức ${LV.find(l=>l[0]===S.lv)[1]} · ${$("time").textContent} · ${S.miss} lỗi`;
-    $("win").classList.add("on");
+    const rank=addRecord(),lvName=LV.find(l=>l[0]===S.lv)[1];
+    $("winTxt").innerHTML=`Mức ${lvName} · ${fmt(S.time)} · ${S.miss} lỗi<br>`+(rank<=10?`<span class="rank">Hạng ${rank} trong bảng thành tích</span>`:`Chưa vào top 10 mức ${lvName}`);
+    $("winName").style.display=S.recId?"":"none";
+    $("wname").value=cleanName($("pname").value);
+    $("win").classList.add("on");recLv=null;renderRecs();
   }
   save();render();
   const el=boardEl.children[anim];if(el&&S.cells[anim]){el.classList.add("pop")}
@@ -235,8 +303,14 @@ $("undo").onclick=undo;$("erase").onclick=erase;$("hint").onclick=hint;
 $("note").onclick=()=>{noteMode=!noteMode;render()};
 $("again").onclick=()=>newGame(S.lv);
 $("pause").onclick=()=>setPaused(false);
+$("pname").value=getName();
+$("pname").addEventListener("change",()=>{const n=cleanName($("pname").value);$("pname").value=n;setName(n)});
+$("wname").addEventListener("input",()=>{const n=cleanName($("wname").value);$("pname").value=n;setName(n);if(S.recId)renameRecord(S.recId,S.lv,n)});
+$("wname").addEventListener("keydown",e=>{if(e.key==="Enter")$("again").focus()});
+$("rtabs").addEventListener("click",e=>{const b=e.target.closest("button[data-rlv]");if(b){recLv=b.dataset.rlv;renderRecs()}});
+$("recClear").onclick=()=>{const lv=recLv||S.lv,n=LV.find(l=>l[0]===lv)[1];if(confirm(`Xoá toàn bộ thành tích mức ${n}?`)){const r=getRecs();delete r[lv];setRecs(r);renderRecs()}};
 document.addEventListener("keydown",e=>{
-  if(!S)return;
+  if(!S||e.target.closest("input,textarea"))return;
   const k=e.key;
   if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==="z"){e.preventDefault();undo();return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
@@ -255,7 +329,7 @@ document.addEventListener("keydown",e=>{
 document.addEventListener("visibilitychange",()=>{if(S)save()});
 
 S=load();
-if(S){sel=S.cells.findIndex((x,i)=>!S.given[i]&&x!==S.sol[i]);render();if(S.done){$("winTxt").textContent="Ván trước đã xong.";$("win").classList.add("on")}else startTimer()}
+if(S){sel=S.cells.findIndex((x,i)=>!S.given[i]&&x!==S.sol[i]);render();renderRecs();if(S.done){$("winTxt").textContent="Ván trước đã xong.";$("winName").style.display="none";$("win").classList.add("on")}else startTimer()}
 else newGame("medium");
 }
 </script>
