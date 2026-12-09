@@ -74,6 +74,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:clamp(18px,3vw,3
 .board-rec{margin-top:clamp(24px,4vw,44px);border-top:1.5px solid var(--line);padding-top:20px}
 .rec-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin-bottom:12px}
 .rec-head h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.01em}
+.rview{display:flex;gap:16px;margin:-4px 0 10px;font-size:14px}
+.rview button{border:0;background:none;padding:4px 0;color:var(--soft);border-bottom:2px solid transparent}
+.rview button[aria-pressed=true]{color:var(--ink);font-weight:600;border-color:var(--ink)}
+.rstat{font-size:13px;color:var(--soft);min-height:20px}
 .rtabs{display:flex;gap:4px;flex-wrap:wrap}
 .rtabs button{border:1.5px solid var(--line);background:none;border-radius:999px;padding:6px 12px;min-height:36px;font-size:13px}
 .rtabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -131,8 +135,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:clamp(18px,3vw,3
     <h2 id="recTitle">Bảng thành tích</h2>
     <div class="rtabs" id="rtabs" role="group" aria-label="Chọn mức độ"></div>
   </div>
+  <div class="rview" id="rview" hidden><button data-v="all" aria-pressed="true">Tất cả người chơi</button><button data-v="local" aria-pressed="false">Trên máy này</button></div>
+  <div class="rstat" id="rstat" aria-live="polite"></div>
   <div id="recBody"></div>
-  <div class="rec-foot"><span>Xếp theo thời gian nhanh nhất, cùng thời gian thì ít lỗi hơn đứng trên. Lưu 10 ván tốt nhất mỗi mức, trên trình duyệt này.</span><button class="linkbtn" id="recClear">Xoá thành tích mức này</button></div>
+  <div class="rec-foot"><span id="recNote">Xếp theo thời gian nhanh nhất, cùng thời gian thì ít lỗi hơn đứng trên. Lưu 10 ván tốt nhất mỗi mức.</span><button class="linkbtn" id="recClear">Xoá thành tích mức này</button></div>
 </section>
 </div>
 <script>
@@ -181,8 +187,38 @@ function generate(clues){
 }
 
 let S,sel=-1,noteMode=false,timer=null,paused=false;
+// Địa chỉ Web App của Google Apps Script (bảng thành tích chung). Để trống = chỉ lưu trên máy.
+const API="https://script.google.com/macros/s/AKfycbywCmfTll4PfhxywdkyWZem2J8JJHG-SgnjU7ZPi0kkjE57fpIp4Q9qhgczESKt5PJh/exec";
 const KEY="sudoku-vi-v1",RKEY="sudoku-vi-records",NKEY="sudoku-vi-name";
-let recLv=null;
+let recLv=null,recView=API?"all":"local",shared=null,sharedErr=false,lastFetch=0,renameT=null;
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+async function api(body){
+  const r=body?await fetch(API,{method:"POST",body:JSON.stringify(body)}):await fetch(API+"?t="+Date.now());
+  const j=await r.json();if(!j.ok)throw new Error(j.error||"api");return j;
+}
+async function loadShared(force){
+  if(!API||(!force&&Date.now()-lastFetch<15000))return;
+  lastFetch=Date.now();
+  if(!shared){$("rstat").textContent="Đang tải bảng thành tích chung…"}
+  try{shared=(await api()).top;sharedErr=false}catch(e){sharedErr=true}
+  renderRecs();
+}
+async function submitShared(){
+  if(!API)return;
+  const lvName=LV.find(l=>l[0]===S.lv)[1];
+  $("winRank").textContent="Đang gửi lên bảng chung…";
+  try{
+    const j=await api({lv:S.lv,name:cleanName($("pname").value),time:S.time,miss:S.miss,hints:3-S.hints,id:S.gid});
+    shared=j.top;sharedErr=false;lastFetch=Date.now();S.gRank=j.rank;save();
+    $("winRank").textContent=`Hạng ${j.rank}/${j.total} trong tất cả người chơi mức ${lvName}`;
+  }catch(e){$("winRank").textContent=e.message==="invalid"?"Ván này không được ghi lên bảng chung.":"Chưa gửi được lên bảng chung (kiểm tra mạng)."}
+  renderRecs();
+}
+function renameShared(name){
+  if(!API||!S.gid)return;
+  clearTimeout(renameT);
+  renameT=setTimeout(async()=>{try{await api({action:"rename",id:S.gid,name});await loadShared(true)}catch(e){}},800);
+}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=t=>{const h=t/3600|0,m=(t%3600)/60|0,s=t%60;return (h?h+":":"")+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")};
 function getRecs(){try{return JSON.parse(localStorage.getItem(RKEY))||{}}catch(e){return {}}}
@@ -193,7 +229,7 @@ const cleanName=n=>n.trim().replace(/\s+/g," ").slice(0,24);
 const sortRecs=a=>a.sort((x,y)=>x.time-y.time||x.miss-y.miss||x.hints-y.hints||x.at-y.at);
 function addRecord(){
   const r=getRecs(),list=r[S.lv]||[];
-  const rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:cleanName($("pname").value)||"Ẩn danh",time:S.time,miss:S.miss,hints:3-S.hints,at:Date.now()};
+  const rec={id:S.gid,name:cleanName($("pname").value)||"Ẩn danh",time:S.time,miss:S.miss,hints:3-S.hints,at:Date.now()};
   list.push(rec);sortRecs(list);
   const rank=list.findIndex(x=>x.id===rec.id)+1;
   r[S.lv]=list.slice(0,10);setRecs(r);
@@ -207,12 +243,17 @@ function renameRecord(id,lv,name){
 function renderRecs(){
   const lv=recLv||S?.lv||"medium";
   $("rtabs").innerHTML=LV.map(l=>`<button data-rlv="${l[0]}" aria-pressed="${l[0]===lv}">${l[1]}</button>`).join("");
-  const list=getRecs()[lv]||[];
-  const me=S?.done?S.recId:null;
+  $("rview").hidden=!API;
+  for(const b of $("rview").children)b.setAttribute("aria-pressed",b.dataset.v===recView);
+  const isAll=recView==="all";
+  $("rstat").textContent=isAll?(sharedErr?"Không tải được bảng chung. Kiểm tra mạng rồi bấm lại vào mức độ.":(shared?"":"Đang tải bảng thành tích chung…")):"";
+  const list=isAll?(shared?.[lv]||[]):(getRecs()[lv]||[]);
+  if(isAll&&!shared){$("recBody").innerHTML="";$("recClear").style.visibility="hidden";return}
+  const me=S?.done?S.gid:null;
   $("recBody").innerHTML=list.length?`<table class="rec"><thead><tr><th>#</th><th>Người chơi</th><th class="num">Thời gian</th><th class="num">Lỗi</th><th class="num hide-s">Gợi ý</th><th class="num hide-s">Ngày</th></tr></thead><tbody>${
     list.map((e,i)=>`<tr class="${e.id===me?"me":""}"><td>${i+1}</td><td class="nm" title="${esc(e.name)}">${esc(e.name)}</td><td class="num">${fmt(e.time)}</td><td class="num">${e.miss}</td><td class="num hide-s">${e.hints}</td><td class="num hide-s">${new Date(e.at).toLocaleDateString("vi-VN")}</td></tr>`).join("")
   }</tbody></table>`:`<div class="rec-empty">Chưa có ván nào hoàn thành ở mức ${LV.find(l=>l[0]===lv)[1]}.</div>`;
-  $("recClear").style.visibility=list.length?"visible":"hidden";
+  $("recClear").style.visibility=list.length&&!isAll?"visible":"hidden";
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.cells&&s.cells.length===81)return s}catch(e){}return null}
@@ -284,9 +325,11 @@ function finish(popIdx){
   const anim=popIdx??sel;
   if(S.cells.every((x,i)=>x===S.sol[i])){
     S.done=true;clearInterval(timer);
+    S.gid=newId();
     const rank=addRecord(),lvName=LV.find(l=>l[0]===S.lv)[1];
-    $("winTxt").innerHTML=`Mức ${lvName} · ${fmt(S.time)} · ${S.miss} lỗi<br>`+(rank<=10?`<span class="rank">Hạng ${rank} trong bảng thành tích</span>`:`Chưa vào top 10 mức ${lvName}`);
-    $("winName").style.display=S.recId?"":"none";
+    $("winTxt").innerHTML=`Mức ${lvName} · ${fmt(S.time)} · ${S.miss} lỗi<br><span class="rank" id="winRank">`+(rank<=10?`Hạng ${rank} trên máy này`:`Chưa vào top 10 trên máy này`)+`</span>`;
+    $("winName").style.display=S.recId||API?"":"none";
+    submitShared();
     $("wname").value=cleanName($("pname").value);
     $("win").classList.add("on");recLv=null;renderRecs();
   }
@@ -305,9 +348,10 @@ $("again").onclick=()=>newGame(S.lv);
 $("pause").onclick=()=>setPaused(false);
 $("pname").value=getName();
 $("pname").addEventListener("change",()=>{const n=cleanName($("pname").value);$("pname").value=n;setName(n)});
-$("wname").addEventListener("input",()=>{const n=cleanName($("wname").value);$("pname").value=n;setName(n);if(S.recId)renameRecord(S.recId,S.lv,n)});
+$("wname").addEventListener("input",()=>{const n=cleanName($("wname").value);$("pname").value=n;setName(n);if(S.recId)renameRecord(S.recId,S.lv,n);renameShared(n)});
 $("wname").addEventListener("keydown",e=>{if(e.key==="Enter")$("again").focus()});
-$("rtabs").addEventListener("click",e=>{const b=e.target.closest("button[data-rlv]");if(b){recLv=b.dataset.rlv;renderRecs()}});
+$("rtabs").addEventListener("click",e=>{const b=e.target.closest("button[data-rlv]");if(b){recLv=b.dataset.rlv;renderRecs();if(recView==="all")loadShared(sharedErr)}});
+$("rview").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(b){recView=b.dataset.v;renderRecs();if(recView==="all")loadShared()}});
 $("recClear").onclick=()=>{const lv=recLv||S.lv,n=LV.find(l=>l[0]===lv)[1];if(confirm(`Xoá toàn bộ thành tích mức ${n}?`)){const r=getRecs();delete r[lv];setRecs(r);renderRecs()}};
 document.addEventListener("keydown",e=>{
   if(!S||e.target.closest("input,textarea"))return;
@@ -331,6 +375,7 @@ document.addEventListener("visibilitychange",()=>{if(S)save()});
 S=load();
 if(S){sel=S.cells.findIndex((x,i)=>!S.given[i]&&x!==S.sol[i]);render();renderRecs();if(S.done){$("winTxt").textContent="Ván trước đã xong.";$("winName").style.display="none";$("win").classList.add("on")}else startTimer()}
 else newGame("medium");
+loadShared(true);
 }
 </script>
 </body>
