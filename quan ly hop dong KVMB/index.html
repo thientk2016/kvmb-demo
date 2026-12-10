@@ -145,6 +145,7 @@ function seed(){ const g = window.DU_LIEU_GOC; return g ? JSON.parse(JSON.string
 function save(){ DB.capNhat = new Date().toISOString(); localStorage.setItem(KEY, JSON.stringify(DB)); }
 
 /* ---------- Đồng bộ Google Sheet (Apps Script web app) ---------- */
+const URL_MAC_DINH = 'https://script.google.com/macros/s/AKfycbynvNrfCocG8dAXcHbysWBI-MxHYE3GPw6HGEZXUuJCg8ZW2BeW4xqIrvQnA40EmIKx/exec'; // link máy chủ điền sẵn, người dùng chỉ nhập mã
 const KEY_CLOUD = 'kvmb_hop_dong_cloud_v1', KEY_Q = 'kvmb_hop_dong_queue_v1';
 let CLOUD = (() => { try{ return JSON.parse(localStorage.getItem(KEY_CLOUD)) || null; }catch(_){ return null; } })();
 (() => { // nhận cấu hình qua link: index.html#url=...&key=...
@@ -647,7 +648,7 @@ function rDuLieu(){
     <div class="card"><b>Kết nối Google Sheet</b>
       <p class="small muted">${on ? `Đang dùng chung dữ liệu với file <b>KVMB_Quan_ly_hop_dong_cho_thue_2026</b>. Mỗi lần Lưu trên app sẽ ghi ngay vào Sheet; sửa trực tiếp trên Sheet thì bấm <b>Tải lại từ Sheet</b>.${QUEUE.length ? ` <span class="pill amber">${QUEUE.length} thay đổi chưa gửi</span>` : ''}${SYNC.err ? ` <span class="pill red">${esc(SYNC.err)}</span>` : ''}` : 'Chưa kết nối — dữ liệu chỉ nằm trên trình duyệt này. Dán link ứng dụng web (…/exec) và mã kết nối do quản trị gửi.'}</p>
       <form class="form" id="fCloud">
-        <div class="full"><label>Link ứng dụng web Apps Script (…/exec)</label><input name="url" value="${esc(on ? CLOUD.url : '')}" placeholder="https://script.google.com/macros/s/…/exec"></div>
+        <div class="full"><label>Link ứng dụng web Apps Script (…/exec)</label><input name="url" value="${esc(on ? CLOUD.url : URL_MAC_DINH)}" placeholder="https://script.google.com/macros/s/…/exec"></div>
         <div><label>Mã kết nối</label><input name="key" type="password" value="${esc(on ? CLOUD.key : '')}"></div>
         <div><label>Tên người sửa (ghi vào cột "Sửa bởi")</label><input name="nguoi" value="${esc((CLOUD && CLOUD.nguoi) || '')}"></div></form>
       <div class="toolbar"><button class="btn" id="cSave">${on ? 'Lưu cài đặt' : 'Kết nối'}</button>${on ? `<button class="btn ghost" id="cPull">Tải lại từ Sheet</button>${QUEUE.length ? '<button class="btn ghost" id="cFlush">Gửi lại thay đổi</button>' : ''}<button class="btn ghost" id="cPush">Ghi dữ liệu trên máy lên Sheet</button><button class="btn danger" id="cOff">Ngắt kết nối</button>` : ''}</div></div>
