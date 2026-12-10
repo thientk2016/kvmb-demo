@@ -29,6 +29,8 @@ function ma_(ten) {
   return v;
 }
 var TZ = 'Asia/Ho_Chi_Minh';
+// Địa chỉ app trên GitHub Pages (đổi nếu đổi tên thư mục trên GitHub)
+var LINK_APP = 'https://thientk2016.github.io/kvmb-demo/cham%20cong%20KVMB/';
 
 var SH_CAUHINH = 'Cấu hình';
 var SH_NS = 'Danh mục NS';
@@ -217,7 +219,9 @@ function taoDong_(sh, ngayStr, ns) {
   }
   if (dong > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 500);
   var p = ngayStr.split('-');
-  sh.getRange(dong, C.STT, 1, 4).setValues([[dong - NK_DONG_DAU + 1, new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])), ns.ten, ns.phong]]);
+  // ghi ngày dạng số ngày (như Sheets lưu), không phụ thuộc múi giờ của dự án Apps Script
+  var soNgay = (Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])) - Date.UTC(1899, 11, 30)) / 86400000;
+  sh.getRange(dong, C.STT, 1, 4).setValues([[dong - NK_DONG_DAU + 1, soNgay, ns.ten, ns.phong]]);
   sh.getRange(dong, C.NGAY).setNumberFormat('dd/mm/yyyy');
   return dong;
 }
@@ -397,6 +401,7 @@ function apDungDon_(ten, ngayApDung, loai, gioDeNghi, lyDo) {
       datGio(C.VAO, vao); datGio(C.RA, ra);
       if (!vao && !ra && !nuaNgay) nk.getRange(dong, C.CONG_HCNS).setValue(1);
       break;
+    // Xin đi muộn / Xin về sớm: chỉ cần cột M — cột H ghi "có phép" (không tính vi phạm chuyên cần). Không bao giờ trừ công.
     // OT: chỉ ghi chú, HCNS tính riêng theo mục V Quy tắc chấm công
   }
   return dong;
@@ -428,6 +433,34 @@ function ngayISO_(v) {
 }
 
 // ====== CHẠY TAY ======
+/**
+ * CHẠY 1 LẦN SAU KHI TRIỂN KHAI: tự tạo MA_KET_NOI và MA_ADMIN (nếu chưa có),
+ * rồi in ra link app gửi nhân sự + mã quản trị. Link nhân sự cũng ghi vào Cấu hình!B13.
+ */
+function caiDat() {
+  var pr = PropertiesService.getScriptProperties();
+  var taoMa = function (n) { return Utilities.getUuid().replace(/-/g, '').slice(0, n); };
+  if (!pr.getProperty('MA_KET_NOI')) pr.setProperty('MA_KET_NOI', 'kvmb-' + taoMa(10));
+  if (!pr.getProperty('MA_ADMIN')) pr.setProperty('MA_ADMIN', taoMa(20));
+
+  var url = ScriptApp.getService().getUrl();
+  var ss = SpreadsheetApp.getActive();
+  var ns = docNhanSu_(), da = docDiaDiem_();
+  var thuMuc = layThuMucAnh_(docThamSo_().thuMucAnh);
+  var dong = ['', '========== CÀI ĐẶT CHẤM CÔNG KVMB =========='];
+  dong.push('Nhân sự đang làm: ' + ns.length + ' | Dự án: ' + da.length + ' | Thư mục ảnh: ' + thuMuc.getName() + ' — ' + thuMuc.getUrl());
+  if (!url || !/\/exec$/.test(url)) {
+    dong.push('⚠ CHƯA TRIỂN KHAI: bấm Triển khai ▸ Tuỳ chọn triển khai mới ▸ Ứng dụng web (Tôi / Bất kỳ ai), rồi chạy lại caiDat.');
+  } else {
+    var linkNS = LINK_APP + '#url=' + url + '&key=' + pr.getProperty('MA_KET_NOI');
+    dong.push('1) LINK GỬI NHÂN SỰ (đã ghi vào Cấu hình!B13):', linkNS);
+    ss.getSheetByName(SH_CAUHINH).getRange('A13:C13').setValues([['Link app cho nhân sự', linkNS, 'Gửi link này qua Zalo; mở trên điện thoại ▸ Thêm vào màn hình chính']]);
+  }
+  dong.push('2) MÃ QUẢN TRỊ (chỉ anh giữ, KHÔNG gửi ai): ' + pr.getProperty('MA_ADMIN'));
+  dong.push('   Xem lại / đổi mã: ⚙ Cài đặt dự án ▸ Thuộc tính tập lệnh.');
+  Logger.log(dong.join('\n'));
+}
+
 /** Chạy 1 lần sau khi dán mã: cấp quyền + xem log danh sách NS & địa điểm đọc được. */
 function kiemTra() {
   Logger.log(JSON.stringify(layCauHinh_(), null, 2));

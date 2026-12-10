@@ -122,7 +122,8 @@
       <label>3. Loại</label>
       <select id="donLoai">
         <option>Nghỉ không lương</option><option>Phép năm</option><option>Nghỉ ốm</option>
-        <option>Quên chấm vào ca</option><option>Quên chấm tan ca</option><option>Công tác</option><option>OT</option>
+        <option>Quên chấm vào ca</option><option>Quên chấm tan ca</option>
+        <option>Xin đi muộn</option><option>Xin về sớm</option><option>Công tác</option><option>OT</option>
       </select>
       <label>4. Giờ đề nghị ghi nhận</label>
       <input id="donGio" type="text" placeholder="Vào 08:30 – Ra 17:30 / Nghỉ cả ngày / Nghỉ buổi sáng">
@@ -210,16 +211,12 @@ function danhGia(vao, ra){
   const c=(data&&data.cauHinh)||DEMO.cauHinh, v=toMin(vao), r=toMin(ra), out=[];
   const gv=toMin(c.gioVao), gr=toMin(c.gioRa), ms=toMin(c.mocSang), mc=toMin(c.mocChieu), vc=toMin(c.vaoChieuMuonNhat), r7=toMin(c.raThuBay);
   const thuBay = new Date().getDay()===6;
-  // Chốt 01/10/2026 & 09/12/2026: đi muộn / về sớm / quên chấm VẪN ĐỦ CÔNG — chỉ ghi chuyên cần
-  if (v!=null){
-    if (v<=gv) out.push(['g','Vào đúng giờ']);
-    else out.push(['a',`Đi muộn ${v-gv} phút — vẫn đủ công, ghi chuyên cần`]);
-  }
-  const mocRa = thuBay ? r7 : gr;
+  // Đi muộn / về sớm KHÔNG trừ công (có hay không xin phép) — chỉ ghi chuyên cần.
+  if (v!=null) out.push(v<=gv?['g','Vào đúng giờ']:['a',`Đi muộn ${v-gv} phút — không trừ công, có ghi chuyên cần`]);
   if (r!=null){
-    if (r>=mocRa) out.push(['g', thuBay ? 'Đủ công Thứ Bảy' : 'Về đúng giờ']);
-    else out.push(['a',`Về sớm ${mocRa-r} phút — vẫn đủ công, ghi chuyên cần`]);
-  } else if (v!=null) out.push(['a','Chưa chấm RA — nhớ chấm khi về (quên chấm thì ghi chuyên cần)']);
+    const moc = thuBay? r7 : gr;
+    out.push(r>=moc?['g','Về đúng giờ']:['a',`Về sớm ${moc-r} phút — không trừ công, có ghi chuyên cần`]);
+  } else if (v!=null) out.push(['a','Nhớ chấm RA khi về']);
   return out;
 }
 
@@ -378,7 +375,9 @@ function capNhatHan(){
     'Phép năm':'Phép năm phải báo trước 3–5 ngày.',
     'OT':'Bổ sung OT tối đa 2 ngày; cần đủ 3 yếu tố (đủ công, ảnh chấm, báo cáo/xác nhận giao việc).',
     'Công tác':'Đi công tác: gửi xác nhận giao việc hoặc báo cáo, được gửi sau 1 ngày.',
-    'Nghỉ ốm':'Nghỉ ốm có thể báo sau (tính có xin phép) nhưng vẫn là nghỉ không lương.'};
+    'Nghỉ ốm':'Nghỉ ốm có thể báo sau (tính có xin phép) nhưng vẫn là nghỉ không lương.',
+    'Xin đi muộn':'Đã báo quản lý trước. Dòng 4 ghi giờ dự kiến vào (VD: Vào 09:30). Được duyệt → ghi "có phép", không tính là vi phạm chuyên cần. Vẫn phải chấm vào ca khi đến.',
+    'Xin về sớm':'Đã báo quản lý trước. Dòng 4 ghi giờ dự kiến về (VD: Ra 17:00). Được duyệt → ghi "có phép", không tính là vi phạm chuyên cần. Vẫn phải chấm tan ca trước khi về.'};
   $('hanNote').textContent = map[t] || 'Quên chấm / sai công ca: CHỈ được xác nhận trong NGÀY HÔM SAU.';
 }
 
@@ -476,7 +475,7 @@ $('btnSaveCfg').onclick=()=>{
 };
 // Cho phép HCNS gửi 1 link cài sẵn: index.html#url=...&key=...
 (function(){ const h=new URLSearchParams(location.hash.slice(1));
-  if(h.get('url')){ cfg.url=h.get('url'); cfg.key=h.get('key')||''; localStorage.setItem(LS.url,cfg.url); localStorage.setItem(LS.key,cfg.key); /* GIỮ #url=…&key=… trên thanh địa chỉ: iPhone 'Thêm vào MH chính' lưu nguyên link; app ngoài màn hình chính có bộ nhớ riêng nên cần link đầy đủ (sửa 09/12/2026) */ } })();
+  if(h.get('url')){ cfg.url=h.get('url'); cfg.key=h.get('key')||''; localStorage.setItem(LS.url,cfg.url); localStorage.setItem(LS.key,cfg.key); history.replaceState(null,'',location.pathname); } })();
 khoiDong();
 </script>
 </body>
