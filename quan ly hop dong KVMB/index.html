@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KVMB — Quản lý hợp đồng cho thuê</title>
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#fff; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+    --brand:#0f766e; --brand-2:#0d9488;
+    --red:#dc2626; --red-bg:#fee2e2; --amber:#b45309; --amber-bg:#fef3c7;
+    --green:#15803d; --green-bg:#dcfce7; --blue-bg:#e0f2fe;
+    --s-thu:#257de0; --s-chi:#f47230;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--brand);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:20;box-shadow:var(--shadow)}
+  header .row{max-width:1200px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  header h1{margin:0;font-size:17px;flex:1 1 auto}
+  header .sub{font-size:12px;opacity:.85}
+  header label{font-size:12px;display:flex;align-items:center;gap:6px}
+  header input[type=date]{padding:5px 7px;border-radius:7px;border:none;font-size:13px}
+  nav{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:52px;z-index:19}
+  nav .row{max-width:1200px;margin:0 auto;display:flex;overflow-x:auto}
+  nav button{background:none;border:none;padding:11px 14px;font-size:14px;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}
+  nav button.on{color:var(--brand);border-bottom-color:var(--brand);font-weight:700}
+  .wrap{max-width:1200px;margin:0 auto;padding:14px}
+  h2{font-size:16px;margin:18px 0 10px}
+  h2:first-child{margin-top:4px}
+  .muted{color:var(--muted)} .small{font-size:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow);margin-bottom:12px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:var(--shadow)}
+  .tile .n{font-size:22px;font-weight:800;line-height:1.1}
+  .tile .l{font-size:12px;color:var(--muted);margin-top:4px}
+  .tile.red .n{color:var(--red)} .tile.amber .n{color:var(--amber)} .tile.green .n{color:var(--green)}
+  .tbl-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);margin-bottom:12px}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:#f9fafb;font-weight:600;color:#374151;white-space:nowrap;position:sticky;top:0}
+  td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  tr.click{cursor:pointer} tr.click:hover td{background:#f9fafb}
+  tr.sum td{font-weight:700;background:#f9fafb}
+  .pill{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;background:#f3f4f6;color:#374151;white-space:nowrap}
+  .pill.red{background:var(--red-bg);color:#991b1b} .pill.amber{background:var(--amber-bg);color:#92400e}
+  .pill.green{background:var(--green-bg);color:#166534} .pill.blue{background:var(--blue-bg);color:#075985}
+  .pill.gray{background:#f3f4f6;color:#6b7280}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  .toolbar .grow{flex:1 1 200px}
+  input,select,textarea,button{font-family:inherit;font-size:14px}
+  input[type=text],input[type=date],input[type=number],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  .toolbar select{width:auto}
+  .btn{background:var(--brand);color:#fff;border:none;border-radius:8px;padding:8px 13px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .btn:hover{background:var(--brand-2)}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.sm{padding:4px 9px;font-size:12.5px}
+  .btn.danger{background:#fff;color:var(--red);border:1px solid #fecaca}
+  .alert{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:10px;margin-bottom:7px;font-size:13.5px;background:#fff;border:1px solid var(--line)}
+  .alert .ic{font-weight:800;flex:0 0 auto}
+  .alert.red{border-left:5px solid var(--red)} .alert.amber{border-left:5px solid #f59e0b} .alert.blue{border-left:5px solid #0284c7}
+  .alert .who{color:var(--muted);font-size:12px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:800px){.grid2{grid-template-columns:1fr}}
+  /* chart */
+  .viz-root{--surface-1:#fff;--text-primary:#1f2937;--text-secondary:#6b7280;--grid:#eef0f3}
+  .chart{position:relative}
+  .chart svg{display:block;width:100%;height:auto}
+  .legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:2px 0 6px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .tip{position:absolute;pointer-events:none;background:#111827;color:#fff;font-size:12px;padding:7px 9px;border-radius:8px;white-space:nowrap;display:none;z-index:5;box-shadow:var(--shadow)}
+  /* gantt */
+  .gantt{font-size:12px}
+  .g-row{display:grid;grid-template-columns:260px 1fr;align-items:center;border-bottom:1px solid var(--line);min-height:34px}
+  .g-row .lbl{padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .g-track{position:relative;height:34px}
+  .g-bar{position:absolute;top:9px;height:16px;border-radius:4px;cursor:pointer}
+  .g-bar.thu{background:var(--s-thu)} .g-bar.chi{background:var(--s-chi)}
+  .g-bar.ended{opacity:.35}
+  .g-today{position:absolute;top:0;bottom:0;width:2px;background:var(--red);z-index:2}
+  .g-axis{position:relative;height:22px;border-bottom:1px solid var(--line)}
+  .g-axis span{position:absolute;top:4px;font-size:11px;color:var(--muted);transform:translateX(-50%)}
+  @media(max-width:700px){.g-row{grid-template-columns:130px 1fr}}
+  /* modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:20px 10px}
+  .modal-bg.show{display:flex}
+  .modal{background:#fff;border-radius:14px;max-width:760px;width:100%;padding:16px 18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .modal h3{margin:0 0 12px;font-size:17px}
+  .form{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .form .full{grid-column:1/-1}
+  .form label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+  @media(max-width:600px){.form{grid-template-columns:1fr}}
+  .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+  .kv{display:grid;grid-template-columns:170px 1fr;gap:4px 10px;font-size:13.5px}
+  .kv div:nth-child(odd){color:var(--muted)}
+  .bar-mini{height:6px;background:#eef0f3;border-radius:3px;overflow:hidden;min-width:70px}
+  .bar-mini i{display:block;height:100%;background:var(--green)}
+  a{color:#0369a1}
+  .hidden{display:none}
+  #fCloud input{width:100%;box-sizing:border-box}
+  footer{max-width:1200px;margin:10px auto 30px;padding:0 14px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><div class="row">
+  <div style="flex:1 1 auto">
+    <h1>KVMB — Quản lý hợp đồng cho thuê</h1>
+    <div class="sub" id="subline"></div>
+  </div>
+  <span id="syncSt" class="pill gray" title="Trạng thái lưu dữ liệu" style="cursor:pointer"></span>
+  <label>Ngày xem <input type="date" id="ngayXem"></label>
+</div></header>
+<nav><div class="row" id="tabs">
+  <button data-tab="tongquan" class="on">Tổng quan</button>
+  <button data-tab="hopdong">Hợp đồng</button>
+  <button data-tab="thoihan">Thời hạn</button>
+  <button data-tab="thanhtoan">Tiến độ thanh toán</button>
+  <button data-tab="dongtien">Dòng tiền</button>
+  <button data-tab="dulieu">Dữ liệu</button>
+</div></nav>
+
+<div class="wrap">
+  <section id="tab-tongquan"></section>
+  <section id="tab-hopdong" class="hidden"></section>
+  <section id="tab-thoihan" class="hidden"></section>
+  <section id="tab-thanhtoan" class="hidden"></section>
+  <section id="tab-dongtien" class="hidden"></section>
+  <section id="tab-dulieu" class="hidden"></section>
+</div>
+<footer>Dữ liệu dùng chung lưu trên Google Sheet (kết nối ở tab <b>Dữ liệu</b>); nếu chưa kết nối thì chỉ lưu trên trình duyệt của máy này. Số tiền hiển thị: triệu đồng (tr), đã gồm VAT nếu hợp đồng có VAT.</footer>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
+
+<script>
+"use strict";
+/* ================= DỮ LIỆU ================= */
+const KEY = 'kvmb_hop_dong_cho_thue_v1';
+let DB = load();
+function blank(){ return {duAn:[], hopDong:[], thanhToan:[], capNhat:null, nguon:''}; }
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.hopDong) return s; }catch(e){}
+  return seed();
+}
+function seed(){ const g = window.DU_LIEU_GOC; return g ? JSON.parse(JSON.stringify(g)) : blank(); }
+function save(){ DB.capNhat = new Date().toISOString(); localStorage.setItem(KEY, JSON.stringify(DB)); }
+
+/* ---------- Đồng bộ Google Sheet (Apps Script web app) ---------- */
+const KEY_CLOUD = 'kvmb_hop_dong_cloud_v1', KEY_Q = 'kvmb_hop_dong_queue_v1';
+let CLOUD = (() => { try{ return JSON.parse(localStorage.getItem(KEY_CLOUD)) || null; }catch(_){ return null; } })();
+(() => { // nhận cấu hình qua link: index.html#url=...&key=...
+  const h = new URLSearchParams(location.hash.slice(1));
+  if(h.get('url') && h.get('key')){ CLOUD = Object.assign({}, CLOUD, {url: h.get('url'), key: h.get('key')}); localStorage.setItem(KEY_CLOUD, JSON.stringify(CLOUD)); history.replaceState(null, '', location.pathname + location.search); }
+})();
+let QUEUE = (() => { try{ return JSON.parse(localStorage.getItem(KEY_Q)) || []; }catch(_){ return []; } })();
+const SYNC = {busy:false, err:'', lastLoad:0};
+function saveQ(){ localStorage.setItem(KEY_Q, JSON.stringify(QUEUE)); }
+/* Mọi thay đổi đi qua đây: lưu máy ngay, rồi gửi lên Sheet (xếp hàng nếu mất mạng). */
+function commit(op){ save(); if(CLOUD && CLOUD.url){ QUEUE.push(op); saveQ(); flush(); } showSync(); }
+async function api(method, body){
+  if(method === 'GET'){ const u = new URL(CLOUD.url); Object.entries(Object.assign({key: CLOUD.key}, body)).forEach(([k,v]) => u.searchParams.set(k, v));
+    const r = await fetch(u); return r.json(); }
+  const r = await fetch(CLOUD.url, {method:'POST', body: JSON.stringify(Object.assign({}, body, {key: CLOUD.key, nguoi: CLOUD.nguoi || ''}))});
+  return r.json();
+}
+async function flush(){
+  if(SYNC.busy || !CLOUD || !CLOUD.url) return;
+  SYNC.busy = true; showSync();
+  try{
+    while(QUEUE.length){
+      const res = await api('POST', QUEUE[0]);
+      if(!res.ok){ SYNC.err = res.loi || 'Lỗi máy chủ'; if(/không hợp lệ|^Thiếu/.test(SYNC.err)){ /* lỗi cố định: bỏ thao tác hỏng để không chặn hàng đợi */ console.warn('Bỏ thao tác lỗi', QUEUE[0], SYNC.err); QUEUE.shift(); saveQ(); } break; }
+      QUEUE.shift(); saveQ(); SYNC.err = '';
+    }
+  }catch(e){ SYNC.err = 'Mất kết nối — sẽ gửi lại sau'; }
+  SYNC.busy = false; showSync();
+}
+async function pull(force){
+  if(!CLOUD || !CLOUD.url) return false;
+  if(!force && $('#modalBg').classList.contains('show')) return false; // đang mở form thì không thay dữ liệu
+  await flush(); if(QUEUE.length) return false; // còn thay đổi chưa gửi thì không ghi đè
+  SYNC.busy = true; showSync();
+  try{
+    const res = await api('GET', {action:'load'});
+    if(!res.ok) throw new Error(res.loi || 'Lỗi tải');
+    DB = res.db; save(); SYNC.err = ''; SYNC.lastLoad = Date.now();
+    if(force) closeModal();
+    render();
+    return true;
+  }catch(e){ SYNC.err = String(e.message || e); return false; }
+  finally{ SYNC.busy = false; showSync(); }
+}
+function showSync(){
+  const el = $('#syncSt'); if(!el) return;
+  let t, c;
+  if(!CLOUD || !CLOUD.url){ t = 'Lưu trên máy này'; c = 'gray'; }
+  else if(SYNC.busy){ t = 'Đang đồng bộ…'; c = 'blue'; }
+  else if(SYNC.err){ t = '⚠ ' + (QUEUE.length ? QUEUE.length + ' thay đổi chưa gửi' : 'Lỗi đồng bộ'); c = 'red'; }
+  else if(QUEUE.length){ t = QUEUE.length + ' thay đổi chờ gửi'; c = 'amber'; }
+  else { t = '● Google Sheet' + (SYNC.lastLoad ? ' · tải lúc ' + new Date(SYNC.lastLoad).toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'}) : ''); c = 'green'; }
+  el.textContent = t; el.className = 'pill ' + c; el.title = SYNC.err || 'Bấm để tải lại / xem cài đặt';
+}
+const hdOp = h => ({action:'saveHD', hd: h});
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+
+/* ================= TIỆN ÍCH ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const D = s => { if(!s) return null; const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const iso = d => d ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` : '';
+const fd = s => { const d = typeof s === 'string' ? D(s) : s; return d ? `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}` : '—'; };
+const daysBetween = (a,b) => Math.round((b - a) / 86400000);
+function addMonths(d, n){ const r = new Date(d.getFullYear(), d.getMonth()+n, 1); const last = new Date(r.getFullYear(), r.getMonth()+1, 0).getDate(); r.setDate(Math.min(d.getDate(), last)); return r; }
+const tr = v => { if(v == null || isNaN(v)) return '—'; const x = v/1e6; return (Math.abs(x) >= 100 ? x.toFixed(0) : x.toFixed(1)).replace(/\B(?=(\d{3})+(?!\d))/g, '.').replace(/\.(\d)$/, ',$1'); };
+const trU = v => v == null ? '—' : tr(v) + ' tr';
+const vnd = v => v == null ? '' : Math.round(v).toLocaleString('vi-VN');
+let HOM_NAY = new Date(); HOM_NAY.setHours(0,0,0,0);
+
+const CHIEU = {cho_thue:'Cho thuê (thu)', thue_vao:'Thuê vào (trả)', dich_vu:'Dịch vụ QLVH (thu)'};
+const laThu = hd => hd.chieu !== 'thue_vao';
+const duAnTen = id => (DB.duAn.find(x => x.id === id) || {}).ten || id || '—';
+const hdTen = hd => `${duAnTen(hd.duAn)} · ${hd.doiTac || '?'}`;
+
+/* Ngày kết thúc hiệu lực thực tế (thanh lý sớm thì lấy ngày thanh lý) */
+function ketThucThucTe(hd){
+  const k = D(hd.ketThuc), t = D(hd.ngayThanhLy);
+  if(k && t) return t < k ? t : k;
+  return t || k;
+}
+function trangThaiHD(hd){
+  if(hd.trangThai === 'cho_ky') return {t:'Chưa ký / chờ', c:'gray'};
+  if(hd.trangThai === 'huy') return {t:'Đã huỷ', c:'gray'};
+  const bd = D(hd.batDau), kt = ketThucThucTe(hd);
+  if(hd.ngayThanhLy && D(hd.ngayThanhLy) <= HOM_NAY) return {t:'Đã thanh lý', c:'gray'};
+  if(kt && kt < HOM_NAY) return {t:'Hết hạn', c:'gray'};
+  if(bd && bd > HOM_NAY) return {t:'Chưa bắt đầu', c:'blue'};
+  if(kt){ const n = daysBetween(HOM_NAY, kt); if(n <= 90) return {t:`Còn ${n} ngày`, c: n<=30?'red':'amber', sap:true}; }
+  return {t:'Đang hiệu lực', c:'green'};
+}
+const dangHieuLuc = hd => { const s = trangThaiHD(hd).t; return s === 'Đang hiệu lực' || /^Còn/.test(s); };
+
+/* Giá thuê/tháng tại 1 ngày (có lịch tăng giá) — chưa VAT */
+function giaTai(hd, d){
+  let g = Number(hd.tienThang) || 0;
+  (hd.tangGia || []).slice().sort((a,b) => a.tuNgay < b.tuNgay ? -1 : 1).forEach(s => { if(D(s.tuNgay) <= d) g = Number(s.tienThang) || g; });
+  return g;
+}
+const coVat = (hd, v) => v * (1 + (Number(hd.vat) || 0)/100);
+
+/* ================= LỊCH THANH TOÁN ================= */
+function lichThanhToan(hd){
+  if(hd.trangThai === 'cho_ky' || hd.trangThai === 'huy') return [];
+  if(Array.isArray(hd.lichRieng) && hd.lichRieng.length)  // lịch nhập tay theo HĐ / phụ lục
+    return hd.lichRieng.map((k,i) => ({stt:i+1, tu:D(k.tu||k.han), den:D(k.den||k.han), han:D(k.han), soTien:Number(k.soTien)||0, ghiChu:k.ghiChu||''}));
+  const bd = D(hd.batDau), kt = ketThucThucTe(hd);
+  if(!bd || !kt || !hd.tienThang) return [];
+  const ky = Math.max(1, Number(hd.kyTT) || 1), mien = D(hd.mienTienDen);
+  const out = []; let i = 0, cur = bd, guard = 0;
+  while(cur <= kt && guard++ < 400){
+    const tu = cur; let tien = 0;
+    for(let m = 0; m < ky && cur <= kt; m++){
+      const next = addMonths(bd, i + 1); const denM = new Date(next - 86400000);
+      let g = giaTai(hd, cur);
+      if(mien && denM <= mien) g = 0;                       // trọn tháng miễn tiền
+      else if(mien && cur <= mien){ g = g * daysBetween(mien, denM) / (daysBetween(cur, denM) + 1); }
+      if(denM > kt) g = g * (daysBetween(cur, kt) + 1) / (daysBetween(cur, denM) + 1); // tháng cuối lẻ
+      tien += g; i++; cur = next;
+    }
+    const den = new Date(Math.min(addMonths(bd, i) - 86400000, kt));
+    let han;
+    const ngay = Number(hd.ngayTT) || 0;
+    if(hd.traSau){ const b = addMonths(new Date(den.getFullYear(), den.getMonth(), 1), 1); han = ngay ? new Date(b.getFullYear(), b.getMonth(), Math.min(ngay, 28)) : den; }
+    else { han = ngay ? new Date(tu.getFullYear(), tu.getMonth(), Math.min(ngay, 28)) : tu; if(han < tu && ngay && out.length === 0) han = tu; }
+    if(hd.hanSauNgay) han = new Date(han.getFullYear(), han.getMonth(), han.getDate() + Number(hd.hanSauNgay));
+    if(out.length === 0 && hd.hanKy1) han = D(hd.hanKy1);
+    if(tien > 0) out.push({stt: out.length + 1, tu, den, han, soTien: Math.round(coVat(hd, tien))});
+  }
+  return out;
+}
+/* Phân bổ tiền đã trả (FIFO) vào các kỳ */
+function tienDo(hd){
+  const lich = lichThanhToan(hd);
+  const tt = DB.thanhToan.filter(p => p.hdId === hd.id && (p.loai || 'tien_thue') === 'tien_thue').sort((a,b) => a.ngay < b.ngay ? -1 : 1);
+  let pool = tt.reduce((s,p) => s + (Number(p.soTien)||0), 0);
+  const tong = pool;
+  lich.forEach(k => {
+    const a = Math.min(pool, k.soTien); k.daTra = a; k.conLai = k.soTien - a; pool -= a;
+    const n = daysBetween(k.han, HOM_NAY);
+    const daDC = hd.doiChieuDen && k.han <= D(hd.doiChieuDen);
+    if(k.conLai <= 0) k.tt = {t:'Đã TT', c:'green'};
+    else if(n > 0 && !daDC) k.tt = {t:'Chưa đối chiếu', c:'gray', cdc:true};
+    else if(n > 0) k.tt = {t:`Quá hạn ${n} ngày`, c:'red', qh:n};
+    else if(n >= -15) k.tt = {t: n === 0 ? 'Đến hạn hôm nay' : `Còn ${-n} ngày`, c:'amber', sap:true};
+    else k.tt = {t:'Chưa đến hạn', c:'gray'};
+    if(k.daTra > 0 && k.conLai > 0) k.tt.t += ' · TT một phần';
+  });
+  const denHan = lich.filter(k => k.han <= HOM_NAY);
+  const phaiDenNay = denHan.reduce((s,k) => s + k.soTien, 0);
+  const quaHan = lich.reduce((s,k) => s + (k.tt.qh ? k.conLai : 0), 0);
+  const chuaDC = lich.reduce((s,k) => s + (k.tt.cdc ? k.conLai : 0), 0);
+  const coc = DB.thanhToan.filter(p => p.hdId === hd.id && p.loai === 'coc').reduce((s,p) => s + (Number(p.soTien)||0), 0);
+  return {lich, tt, tongDaTra: tong, du: pool, phaiDenNay, quaHan, chuaDC, coc,
+    tongHD: lich.reduce((s,k) => s + k.soTien, 0),
+    kyToi: lich.find(k => k.conLai > 0 && k.han >= HOM_NAY)};
+}
+
+/* ================= CẢNH BÁO ================= */
+function canhBao(){
+  const a = [];
+  DB.hopDong.forEach(hd => {
+    const st = trangThaiHD(hd), thu = laThu(hd);
+    if(st.sap) a.push({m: st.c, txt:`${thu?'HĐ cho thuê':'HĐ thuê vào'} hết hạn ${fd(ketThucThucTe(hd))} (${st.t.toLowerCase()}) — ${thu?'chủ động gia hạn / tìm khách':'đàm phán gia hạn với chủ'}`, who: hdTen(hd), id: hd.id});
+    if(!dangHieuLuc(hd)) return;
+    const p = tienDo(hd);
+    p.lich.filter(k => k.tt.qh).forEach(k => a.push({m: k.tt.qh > 30 ? 'red' : 'amber',
+      txt:`${thu?'Phải THU':'Phải TRẢ'} quá hạn ${k.tt.qh} ngày: ${trU(k.conLai)} (kỳ ${fd(k.tu)}–${fd(k.den)})`, who: hdTen(hd), id: hd.id}));
+    p.lich.filter(k => k.tt.sap).forEach(k => a.push({m:'blue',
+      txt:`${thu?'Sắp đến hạn thu':'Sắp đến hạn trả'} ${trU(k.conLai)} — hạn ${fd(k.han)}`, who: hdTen(hd), id: hd.id}));
+    if(!thu){
+      const ra = DB.hopDong.filter(h => h.duAn === hd.duAn && laThu(h) && dangHieuLuc(h));
+      const sap = DB.hopDong.filter(h => h.duAn === hd.duAn && laThu(h) && h.trangThai === 'hieu_luc' && D(h.batDau) > HOM_NAY && !h.ngayThanhLy);
+      const gia = trU(coVat(hd, giaTai(hd, HOM_NAY)));
+      if(!ra.length && sap.length) a.push({m:'amber', txt:`Đang trả thuê ${gia}/tháng; khách đầu ra chưa bắt đầu tính tiền (sớm nhất ${fd(new Date(Math.min(...sap.map(h => D(h.batDau)))))}: ${sap.map(h => h.doiTac).join(', ')})`, who: hdTen(hd), id: hd.id});
+      else if(!ra.length) a.push({m:'red', txt:`Đang trả thuê ${gia}/tháng nhưng chưa có HĐ cho thuê đầu ra`, who: hdTen(hd), id: hd.id});
+      const vao = DB.hopDong.filter(h => h.duAn === hd.duAn && !laThu(h) && dangHieuLuc(h));
+      const k0max = vao.some(h => !ketThucThucTe(h)) ? null : new Date(Math.max(...vao.map(ketThucThucTe)));
+      if(hd === vao.find(h => +ketThucThucTe(h) === +k0max)) ra.concat(sap).forEach(h => { const k1 = ketThucThucTe(h), k0 = k0max;
+        if(k1 && k0 && k1 > k0) a.push({m:'red', txt:`HĐ cho thuê (${h.doiTac}) kết thúc ${fd(k1)} SAU HĐ thuê vào (${fd(k0)}) — rủi ro lệch back-to-back`, who: hdTen(hd), id: hd.id}); });
+    }
+    if(p.coc > 0 && hd.tienCoc && p.coc < hd.tienCoc) a.push({m:'amber', txt:`Cọc ${thu?'khách nộp':'KVMB đặt'} còn thiếu ${trU(hd.tienCoc - p.coc)} (mới ${trU(p.coc)} / ${trU(hd.tienCoc)})`, who: hdTen(hd), id: hd.id});
+    if(p.chuaDC > 0) a.push({m:'blue', txt:`Có ${p.lich.filter(k => k.tt.cdc).length} kỳ đã đến hạn (${trU(p.chuaDC)}) chưa đối chiếu thanh toán — nhập khoản ${thu?'đã thu':'đã trả'} hoặc bấm "Đã đối chiếu"`, who: hdTen(hd), id: hd.id});
+    if(!hd.ketThuc) a.push({m:'amber', txt:'Thiếu ngày kết thúc hợp đồng', who: hdTen(hd), id: hd.id});
+    if(hd.ketThuc && !hd.batDau) a.push({m:'amber', txt:'Thiếu ngày bắt đầu tính tiền', who: hdTen(hd), id: hd.id});
+    if(!hd.tienThang && !(hd.lichRieng||[]).length) a.push({m:'amber', txt:'Thiếu giá thuê/tháng — chưa lập được lịch thanh toán', who: hdTen(hd), id: hd.id});
+  });
+  const rank = {red:0, amber:1, blue:2};
+  a.forEach(x => { if(/chưa đối chiếu/.test(x.txt)) x.r = 3; });
+  return a.sort((x,y) => (x.r ?? rank[x.m]) - (y.r ?? rank[y.m]));
+}
+
+/* ================= ĐIỀU HƯỚNG ================= */
+let TAB = 'tongquan';
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if(!b) return; TAB = b.dataset.tab;
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); render(); };
+$('#ngayXem').value = iso(HOM_NAY);
+$('#ngayXem').onchange = e => { HOM_NAY = D(e.target.value) || new Date(); HOM_NAY.setHours(0,0,0,0); render(); };
+function render(){
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + TAB));
+  $('#subline').textContent = `${DB.hopDong.length} hợp đồng · ${DB.duAn.length} dự án · ${DB.nguon || ''}${DB.capNhat ? ' · sửa lần cuối ' + fd(DB.capNhat.slice(0,10)) : ''}`;
+  ({tongquan:rTongQuan, hopdong:rHopDong, thoihan:rThoiHan, thanhtoan:rThanhToan, dongtien:rDongTien, dulieu:rDuLieu})[TAB]();
+}
+
+/* ================= TỔNG QUAN ================= */
+function rTongQuan(){
+  const hl = DB.hopDong.filter(dangHieuLuc);
+  const thuTh = hl.filter(laThu).reduce((s,h) => s + coVat(h, giaTai(h, HOM_NAY)), 0);
+  const chiTh = hl.filter(h => !laThu(h)).reduce((s,h) => s + coVat(h, giaTai(h, HOM_NAY)), 0);
+  let qhThu = 0, qhTra = 0, cdc = 0;
+  hl.forEach(h => { const p = tienDo(h); cdc += p.chuaDC; if(laThu(h)) qhThu += p.quaHan; else qhTra += p.quaHan; });
+  const sap = DB.hopDong.filter(h => trangThaiHD(h).sap).length;
+  const cocGiu = hl.filter(laThu).reduce((s,h) => s + (Number(h.tienCoc)||0), 0);
+  const cocDat = hl.filter(h => !laThu(h)).reduce((s,h) => s + (Number(h.tienCoc)||0), 0);
+  const cb = canhBao();
+  const tiles = [
+    ['Tiền thu/tháng (HĐ đang chạy)', trU(thuTh), ''], ['Tiền trả chủ/tháng', trU(chiTh), ''],
+    ['Chênh lệch gộp/tháng', trU(thuTh - chiTh), thuTh - chiTh >= 0 ? 'green' : 'red'],
+    ['Phải thu QUÁ HẠN', trU(qhThu), qhThu > 0 ? 'red' : 'green'], ['Phải trả QUÁ HẠN', trU(qhTra), qhTra > 0 ? 'amber' : 'green'],
+    ['HĐ hết hạn ≤ 90 ngày', sap, sap ? 'amber' : 'green'], ['Cọc đang giữ của khách', trU(cocGiu), ''], ['Cọc đã đặt cho chủ', trU(cocDat), ''], ['Kỳ đến hạn CHƯA đối chiếu', trU(cdc), cdc ? 'amber' : 'green']];
+  // bảng theo dự án
+  const rows = DB.duAn.map(da => {
+    const hs = hl.filter(h => h.duAn === da.id);
+    const thu = hs.filter(laThu).reduce((s,h) => s + coVat(h, giaTai(h, HOM_NAY)), 0);
+    const chi = hs.filter(h => !laThu(h)).reduce((s,h) => s + coVat(h, giaTai(h, HOM_NAY)), 0);
+    const dtThue = hs.filter(laThu).reduce((s,h) => s + (Number(h.dienTich)||0), 0);
+    const dtVao = hs.filter(h => !laThu(h)).reduce((s,h) => s + (Number(h.dienTich)||0), 0);
+    let qh = 0; hs.filter(laThu).forEach(h => qh += tienDo(h).quaHan);
+    return {da, thu, chi, dtThue, dtVao, qh, n: DB.hopDong.filter(h => h.duAn === da.id).length};
+  });
+  $('#tab-tongquan').innerHTML = `
+    <div class="tiles">${tiles.map(t => `<div class="tile ${t[2]}"><div class="n">${t[1]}</div><div class="l">${t[0]}</div></div>`).join('')}</div>
+    <div class="grid2">
+      <div><h2>Việc cần xử lý (${cb.length})</h2>
+        ${cb.length ? cb.slice(0, 40).map(x => `<div class="alert ${x.m}" data-hd="${x.id}" style="cursor:pointer"><span class="ic">${x.m==='red'?'●':x.m==='amber'?'▲':'○'}</span><div>${esc(x.txt)}<div class="who">${esc(x.who)}</div></div></div>`).join('') : '<div class="card muted">Không có cảnh báo.</div>'}
+      </div>
+      <div><h2>Theo dự án (giá tại ngày xem)</h2>
+        <div class="tbl-wrap"><table><thead><tr><th>Dự án</th><th class="num">HĐ</th><th class="num">m² thuê vào</th><th class="num">m² cho thuê</th><th class="num">Thu/th</th><th class="num">Trả/th</th><th class="num">Chênh lệch</th><th class="num">Nợ quá hạn</th></tr></thead><tbody>
+        ${rows.map(r => `<tr><td>${esc(r.da.ten)}</td><td class="num">${r.n}</td><td class="num">${r.dtVao ? vnd(r.dtVao) : '—'}</td><td class="num">${r.dtThue ? vnd(r.dtThue) : '—'}</td><td class="num">${tr(r.thu)}</td><td class="num">${tr(r.chi)}</td><td class="num" style="color:${r.thu-r.chi<0?'var(--red)':'inherit'}">${tr(r.thu - r.chi)}</td><td class="num">${r.qh ? `<span class="pill red">${tr(r.qh)}</span>` : '—'}</td></tr>`).join('')}
+        <tr class="sum"><td>Tổng</td><td></td><td></td><td></td><td class="num">${tr(thuTh)}</td><td class="num">${tr(chiTh)}</td><td class="num">${tr(thuTh - chiTh)}</td><td class="num">${tr(qhThu)}</td></tr>
+        </tbody></table></div>
+        <div class="small muted">Đơn vị: triệu đồng/tháng, đã gồm VAT nếu có. Chỉ tính HĐ đang hiệu lực tại ngày xem.</div>
+      </div>
+    </div>`;
+  document.querySelectorAll('#tab-tongquan [data-hd]').forEach(el => el.onclick = () => openHD(el.dataset.hd));
+}
+
+/* ================= HỢP ĐỒNG ================= */
+let F = {q:'', da:'', chieu:'', tt:''};
+function rHopDong(){
+  const list = DB.hopDong.filter(h => {
+    if(F.da && h.duAn !== F.da) return false; if(F.chieu && h.chieu !== F.chieu) return false;
+    if(F.tt === 'hl' && !dangHieuLuc(h)) return false; if(F.tt === 'het' && dangHieuLuc(h)) return false;
+    if(F.q){ const s = (h.soHd+' '+h.doiTac+' '+h.viTri+' '+h.ghiChu+' '+duAnTen(h.duAn)).toLowerCase(); if(!s.includes(F.q.toLowerCase())) return false; }
+    return true;
+  }).sort((a,b) => (a.duAn+a.chieu).localeCompare(b.duAn+b.chieu));
+  $('#tab-hopdong').innerHTML = `
+    <div class="toolbar">
+      <input class="grow" type="text" id="fq" placeholder="Tìm số HĐ, đối tác, vị trí…" value="${esc(F.q)}">
+      <select id="fda"><option value="">Mọi dự án</option>${DB.duAn.map(d => `<option value="${d.id}" ${F.da===d.id?'selected':''}>${esc(d.ten)}</option>`).join('')}</select>
+      <select id="fch"><option value="">Mọi chiều</option>${Object.entries(CHIEU).map(([k,v]) => `<option value="${k}" ${F.chieu===k?'selected':''}>${v}</option>`).join('')}</select>
+      <select id="ftt"><option value="">Mọi trạng thái</option><option value="hl" ${F.tt==='hl'?'selected':''}>Đang hiệu lực</option><option value="het" ${F.tt==='het'?'selected':''}>Hết hạn / thanh lý / chờ</option></select>
+      <button class="btn" id="addHD">+ Thêm hợp đồng</button>
+    </div>
+    <div class="tbl-wrap"><table><thead><tr><th>Dự án</th><th>Chiều</th><th>Đối tác</th><th>Số HĐ</th><th class="num">m²</th><th class="num">Giá/th (tr)</th><th>Hiệu lực</th><th class="num">Cọc (tr)</th><th>Kỳ TT</th><th>Trạng thái</th><th>Đã TT / đến hạn</th></tr></thead><tbody>
+    ${list.map(h => { const st = trangThaiHD(h), p = tienDo(h); const pct = p.phaiDenNay ? Math.min(100, Math.round(Math.min(p.tongDaTra, p.phaiDenNay) / p.phaiDenNay * 100)) : null;
+      return `<tr class="click" data-hd="${h.id}"><td>${esc(duAnTen(h.duAn))}</td><td><span class="pill ${laThu(h)?'blue':'amber'}">${laThu(h)?'Thu':'Trả'}</span></td><td>${esc(h.doiTac)}<div class="small muted">${esc(h.viTri||'')}</div></td><td class="small">${esc(h.soHd||'—')}</td><td class="num">${h.dienTich ? vnd(h.dienTich) : '—'}</td><td class="num">${h.tienThang ? tr(coVat(h, giaTai(h, HOM_NAY))) : '—'}</td><td class="small">${fd(h.batDau)} → ${fd(h.ketThuc)}${h.uocTinh ? ' <span class="pill amber">ước tính</span>' : ''}${h.ngayThanhLy ? `<div class="muted">TL ${fd(h.ngayThanhLy)}</div>` : ''}</td><td class="num">${h.tienCoc ? tr(h.tienCoc) : '—'}</td><td class="small">${h.lichRieng && h.lichRieng.length ? 'Theo lịch riêng' : (h.kyTT||1) + ' tháng' + (h.ngayTT ? ', ngày ' + h.ngayTT : '')}</td><td><span class="pill ${st.c}">${st.t}</span></td>
+      <td>${pct == null ? '<span class="muted small">—</span>' : `<div class="bar-mini"><i style="width:${pct}%"></i></div><div class="small muted">${tr(p.tongDaTra)} / ${tr(p.phaiDenNay)}</div>`}</td></tr>`; }).join('') || '<tr><td colspan="11" class="muted">Không có hợp đồng phù hợp.</td></tr>'}
+    </tbody></table></div>`;
+  $('#fq').oninput = e => { F.q = e.target.value; const pos = e.target.selectionStart; rHopDong(); const el = $('#fq'); el.focus(); el.setSelectionRange(pos,pos); };
+  $('#fda').onchange = e => { F.da = e.target.value; rHopDong(); };
+  $('#fch').onchange = e => { F.chieu = e.target.value; rHopDong(); };
+  $('#ftt').onchange = e => { F.tt = e.target.value; rHopDong(); };
+  $('#addHD').onclick = () => editHD(null);
+  document.querySelectorAll('#tab-hopdong [data-hd]').forEach(el => el.onclick = () => openHD(el.dataset.hd));
+}
+
+/* Chi tiết HĐ */
+function openHD(id){
+  const h = DB.hopDong.find(x => x.id === id); if(!h) return;
+  const p = tienDo(h), st = trangThaiHD(h);
+  const tts = DB.thanhToan.filter(x => x.hdId === id).sort((a,b) => a.ngay < b.ngay ? -1 : 1);
+  modal(`<h3>${esc(hdTen(h))} <span class="pill ${st.c}">${st.t}</span></h3>
+    <div class="kv">
+      <div>Chiều</div><div>${CHIEU[h.chieu]}</div>
+      <div>Số HĐ / ngày ký</div><div>${esc(h.soHd||'—')} · ${fd(h.ngayKy)}</div>
+      <div>Vị trí / diện tích</div><div>${esc(h.viTri||'—')} · ${h.dienTich ? vnd(h.dienTich)+' m²' : '—'}</div>
+      <div>Đơn giá</div><div>${esc(h.donGia||'—')}</div>
+      <div>Tiền thuê/tháng</div><div>${h.tienThang ? vnd(h.tienThang)+' đ' + (h.vat ? ` + VAT ${h.vat}% = ${vnd(coVat(h,h.tienThang))} đ` : ' (không/chưa VAT)') : '—'}</div>
+      ${(h.tangGia||[]).length ? `<div>Lịch tăng giá</div><div>${h.tangGia.map(s => `từ ${fd(s.tuNgay)}: ${vnd(s.tienThang)} đ`).join('<br>')}</div>` : ''}
+      <div>Bàn giao MB</div><div>${fd(h.ngayBanGiao)}</div>
+      <div>Thời hạn (tính tiền)</div><div>${h.uocTinh ? '<span class="pill amber">có ngày ước tính</span> ' : ''}${fd(h.batDau)} → ${fd(h.ketThuc)}${h.mienTienDen ? ` · miễn tiền thuê đến ${fd(h.mienTienDen)}` : ''}${h.ngayThanhLy ? ` · <b>thanh lý ${fd(h.ngayThanhLy)}</b>` : ''}</div>
+      <div>Thanh toán</div><div>${h.lichRieng && h.lichRieng.length ? 'Theo lịch riêng trong HĐ/PL' : `${h.kyTT||1} tháng/kỳ, ${h.traSau ? 'trả sau' : 'trả trước'}${h.ngayTT ? ', hạn ngày ' + h.ngayTT : ''}${h.hanSauNgay ? `, hạn ${h.hanSauNgay > 0 ? '+' : ''}${h.hanSauNgay} ngày so với đầu kỳ` : ''}${h.hanKy1 ? `, kỳ 1 hạn ${fd(h.hanKy1)}` : ''}`}</div>
+      <div>Đã đối chiếu TT đến</div><div>${fd(h.doiChieuDen)} <button class="btn sm ghost" id="dcNay">Đã đối chiếu đến ${fd(HOM_NAY)}</button></div>
+      <div>Đặt cọc</div><div>${h.tienCoc ? vnd(h.tienCoc)+' đ' : '—'}</div>
+      <div>Nguồn</div><div>${h.nguon ? `<a href="https://drive.google.com/file/d/${encodeURIComponent(h.nguon)}/view" target="_blank" rel="noopener">Mở file HĐ trên Drive</a>` : '—'}</div>
+      ${h.ghiChu ? `<div>Ghi chú</div><div style="white-space:pre-wrap">${esc(h.ghiChu)}</div>` : ''}
+    </div>
+    <h2>Tiến độ thanh toán</h2>
+    ${p.lich.length ? `<div class="tbl-wrap" style="max-height:330px;overflow:auto"><table><thead><tr><th>Kỳ</th><th>Thời gian</th><th>Hạn</th><th class="num">Phải ${laThu(h)?'thu':'trả'} (tr)</th><th class="num">Đã (tr)</th><th class="num">Còn (tr)</th><th>Tình trạng</th><th></th></tr></thead><tbody>
+      ${p.lich.map(k => `<tr><td>${k.stt}</td><td class="small">${fd(k.tu)} – ${fd(k.den)}${k.ghiChu ? `<div class="muted">${esc(k.ghiChu)}</div>` : ''}</td><td>${fd(k.han)}</td><td class="num">${tr(k.soTien)}</td><td class="num">${k.daTra ? tr(k.daTra) : '—'}</td><td class="num">${k.conLai ? tr(k.conLai) : '—'}</td><td><span class="pill ${k.tt.c}">${k.tt.t}</span></td><td>${k.conLai > 0 && k.han <= addMonths(HOM_NAY, 1) ? `<button class="btn sm ghost" data-ghi="${k.stt}">Ghi đã ${laThu(h)?'thu':'trả'}</button>` : ''}</td></tr>`).join('')}
+      <tr class="sum"><td colspan="3">Tổng cả HĐ / đến hạn tới nay</td><td class="num">${tr(p.tongHD)}</td><td class="num">${tr(p.tongDaTra)}</td><td class="num">${tr(Math.max(0, p.phaiDenNay - p.tongDaTra))}</td><td colspan="2" class="small">${p.du > 0 ? 'Trả dư ' + trU(p.du) : ''}</td></tr>
+      </tbody></table></div>` : '<div class="card muted small">Chưa lập được lịch (thiếu giá, ngày bắt đầu/kết thúc, hoặc HĐ chưa ký).</div>'}
+    <h2>Các khoản đã ghi nhận (${tts.length})</h2>
+    ${tts.length ? `<div class="tbl-wrap"><table><thead><tr><th>Ngày</th><th>Loại</th><th class="num">Số tiền (đ)</th><th>Ghi chú</th><th></th></tr></thead><tbody>
+      ${tts.map(t => `<tr><td>${fd(t.ngay)}</td><td>${LOAI_TT[t.loai||'tien_thue']}</td><td class="num">${vnd(t.soTien)}</td><td class="small">${esc(t.ghiChu||'')}</td><td><button class="btn sm danger" data-xoa="${t.id}">Xoá</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="muted small">Chưa có.</div>'}
+    <div class="actions"><button class="btn danger" id="delHD">Xoá HĐ</button><button class="btn ghost" id="editHD">Sửa HĐ</button><button class="btn ghost" id="addTT">+ Ghi khoản thanh toán</button><button class="btn" id="closeM">Đóng</button></div>`);
+  $('#closeM').onclick = closeModal;
+  $('#editHD').onclick = () => editHD(id);
+  $('#addTT').onclick = () => editTT(null, id);
+  $('#dcNay').onclick = () => { h.doiChieuDen = iso(HOM_NAY); commit(hdOp(h)); render(); openHD(id); };
+  $('#delHD').onclick = () => { if(confirm('Xoá hợp đồng này và mọi khoản thanh toán của nó?')){ DB.hopDong = DB.hopDong.filter(x => x.id !== id); DB.thanhToan = DB.thanhToan.filter(x => x.hdId !== id); commit({action:'deleteHD', id}); closeModal(); render(); } };
+  document.querySelectorAll('#modal [data-xoa]').forEach(b => b.onclick = () => { if(confirm('Xoá khoản này?')){ DB.thanhToan = DB.thanhToan.filter(x => x.id !== b.dataset.xoa); commit({action:'deleteTT', id: b.dataset.xoa}); openHD(id); render(); } });
+  document.querySelectorAll('#modal [data-ghi]').forEach(b => b.onclick = () => { const k = p.lich[b.dataset.ghi - 1];
+    editTT(null, id, {soTien: k.conLai, ghiChu: `Kỳ ${k.stt}: ${fd(k.tu)}–${fd(k.den)}`}); });
+}
+
+const FIELDS = [
+  ['duAn','Dự án','duan'], ['chieu','Chiều','chieu'], ['doiTac','Đối tác (chủ nhà / khách thuê)','text'], ['soHd','Số hợp đồng','text'],
+  ['ngayKy','Ngày ký','date'], ['ngayBanGiao','Ngày bàn giao mặt bằng','date'], ['viTri','Vị trí / hạng mục','text'], ['dienTich','Diện tích (m²)','number'], ['donGia','Đơn giá (ghi chú)','text'],
+  ['tienThang','Tiền thuê/tháng (đồng, CHƯA VAT)','number'], ['vat','VAT (%)','number'], ['batDau','Ngày bắt đầu tính','date'], ['ketThuc','Ngày kết thúc','date'],
+  ['mienTienDen','Miễn tiền thuê đến ngày','date'], ['tienCoc','Tiền đặt cọc (đồng)','number'], ['kyTT','Kỳ thanh toán (số tháng)','number'], ['ngayTT','Hạn TT: ngày trong tháng','number'], ['hanSauNgay','Hạn TT: ± số ngày so với đầu kỳ','number'], ['hanKy1','Hạn riêng của kỳ 1','date'],
+  ['traSau','Trả sau (cuối kỳ)?','bool'], ['trangThai','Tình trạng ký','tt'], ['ngayThanhLy','Ngày thanh lý (nếu có)','date'], ['doiChieuDen','Đã đối chiếu thanh toán đến ngày','date'], ['uocTinh','Có ngày ước tính?','bool2'], ['nguon','ID file Drive (nguồn)','text'],
+  ['tangGia','Lịch tăng giá — mỗi dòng: yyyy-mm-dd;tiền/tháng','tangGia'], ['ghiChu','Ghi chú','area']];
+function editHD(id){
+  const h = id ? DB.hopDong.find(x => x.id === id) : {chieu:'cho_thue', kyTT:1, vat:0, trangThai:'hieu_luc', duAn: F.da || (DB.duAn[0]||{}).id};
+  const inp = ([k, l, t]) => {
+    const v = h[k] ?? '';
+    let html;
+    if(t === 'duan') html = `<select name="${k}">${DB.duAn.map(d => `<option value="${d.id}" ${v===d.id?'selected':''}>${esc(d.ten)}</option>`).join('')}<option value="__new">+ Dự án mới…</option></select>`;
+    else if(t === 'chieu') html = `<select name="${k}">${Object.entries(CHIEU).map(([a,b]) => `<option value="${a}" ${v===a?'selected':''}>${b}</option>`).join('')}</select>`;
+    else if(t === 'tt') html = `<select name="${k}"><option value="hieu_luc" ${v==='hieu_luc'?'selected':''}>Đã ký</option><option value="cho_ky" ${v==='cho_ky'?'selected':''}>Chưa ký / nguyên tắc</option><option value="huy" ${v==='huy'?'selected':''}>Huỷ</option></select>`;
+    else if(t === 'bool2') html = `<select name="${k}"><option value="">Không</option><option value="1" ${v?'selected':''}>Có — cần xác nhận</option></select>`;
+    else if(t === 'bool') html = `<select name="${k}"><option value="">Không — trả trước đầu kỳ</option><option value="1" ${v?'selected':''}>Có — trả sau cuối kỳ</option></select>`;
+    else if(t === 'area') html = `<textarea name="${k}">${esc(v)}</textarea>`;
+    else if(t === 'tangGia') html = `<textarea name="${k}" placeholder="2028-01-01;300000000">${esc((v||[]).map(s => s.tuNgay + ';' + s.tienThang).join('\n'))}</textarea>`;
+    else html = `<input type="${t}" name="${k}" value="${esc(v)}" ${t==='number'?'step="any"':''}>`;
+    return `<div class="${t==='area'||t==='tangGia'?'full':''}"><label>${l}</label>${html}</div>`;
+  };
+  modal(`<h3>${id ? 'Sửa' : 'Thêm'} hợp đồng</h3><form class="form" id="fHD">${FIELDS.map(inp).join('')}</form>
+    <div class="actions"><button class="btn ghost" id="cancel">Huỷ</button><button class="btn" id="ok">Lưu</button></div>`);
+  $('#cancel').onclick = () => id ? openHD(id) : closeModal();
+  $('#ok').onclick = () => {
+    const fm = new FormData($('#fHD')); const o = id ? h : {id: uid('hd_')};
+    FIELDS.forEach(([k,,t]) => { let v = fm.get(k);
+      if(t === 'number') v = v === '' ? null : Number(v);
+      else if(t === 'bool' || t === 'bool2') v = !!v;
+      else if(t === 'tangGia') v = String(v||'').split('\n').map(s => s.trim()).filter(Boolean).map(s => { const [a,b] = s.split(/[;,\t]/); return {tuNgay:a.trim(), tienThang:Number(b)}; }).filter(s => s.tuNgay && s.tienThang);
+      else v = v || '';
+      o[k] = v; });
+    if(o.duAn === '__new'){ const ten = prompt('Tên dự án mới:'); if(!ten) return; const d = {id: uid('da_'), ten}; DB.duAn.push(d); o.duAn = d.id; commit({action:'saveDA', da: d}); }
+    if(!o.doiTac){ alert('Cần nhập đối tác.'); return; }
+    if(!id) DB.hopDong.push(o);
+    commit(hdOp(o)); render(); openHD(o.id);
+  };
+}
+
+/* ================= THANH TOÁN ================= */
+const LOAI_TT = {tien_thue:'Tiền thuê / phí', coc:'Đặt cọc', hoan_coc:'Hoàn cọc', khac:'Khác (điện nước…)'};
+function editTT(ttId, hdId, pre){
+  const t = ttId ? DB.thanhToan.find(x => x.id === ttId) : Object.assign({hdId, ngay: iso(HOM_NAY), loai:'tien_thue'}, pre || {});
+  modal(`<h3>Ghi khoản thanh toán</h3><form class="form" id="fTT">
+    <div class="full"><label>Hợp đồng</label><select name="hdId">${DB.hopDong.map(h => `<option value="${h.id}" ${t.hdId===h.id?'selected':''}>${esc(hdTen(h))} (${laThu(h)?'thu':'trả'})</option>`).join('')}</select></div>
+    <div><label>Ngày tiền về / chi</label><input type="date" name="ngay" value="${t.ngay}"></div>
+    <div><label>Loại</label><select name="loai">${Object.entries(LOAI_TT).map(([k,v]) => `<option value="${k}" ${t.loai===k?'selected':''}>${v}</option>`).join('')}</select></div>
+    <div><label>Số tiền (đồng)</label><input type="number" name="soTien" value="${t.soTien ?? ''}"></div>
+    <div><label>Ghi chú (chứng từ, kỳ…)</label><input type="text" name="ghiChu" value="${esc(t.ghiChu||'')}"></div></form>
+    <div class="small muted">Tiền thuê tự phân bổ vào kỳ cũ nhất còn nợ (FIFO).</div>
+    <div class="actions"><button class="btn ghost" id="cancel">Huỷ</button><button class="btn" id="ok">Lưu</button></div>`);
+  $('#cancel').onclick = () => hdId ? openHD(hdId) : closeModal();
+  $('#ok').onclick = () => { const fm = new FormData($('#fTT')); const o = ttId ? t : {id: uid('tt_')};
+    o.hdId = fm.get('hdId'); o.ngay = fm.get('ngay'); o.loai = fm.get('loai'); o.soTien = Number(fm.get('soTien')) || 0; o.ghiChu = fm.get('ghiChu');
+    if(!o.soTien || !o.ngay){ alert('Cần ngày và số tiền.'); return; }
+    if(!ttId) DB.thanhToan.push(o); commit({action:'saveTT', tt: o}); render(); openHD(o.hdId); };
+}
+let FT = {chieu:'', loc:'canxl'};
+function rThanhToan(){
+  const rows = [];
+  DB.hopDong.filter(h => h.trangThai !== 'cho_ky' && h.trangThai !== 'huy').forEach(h => {
+    if(FT.chieu === 'thu' && !laThu(h)) return; if(FT.chieu === 'tra' && laThu(h)) return;
+    tienDo(h).lich.forEach(k => rows.push({h, k}));
+  });
+  const lim = addMonths(HOM_NAY, 2);
+  const show = rows.filter(({k}) => FT.loc === 'tatca' ? true : FT.loc === 'canxl' ? (k.conLai > 0 && k.han <= lim) : FT.loc === 'quahan' ? !!k.tt.qh : FT.loc === 'cdc' ? !!k.tt.cdc : k.conLai <= 0)
+    .sort((a,b) => a.k.han - b.k.han);
+  const sum = (arr, f) => arr.reduce((s,x) => s + f(x), 0);
+  $('#tab-thanhtoan').innerHTML = `
+    <div class="toolbar">
+      <select id="tch"><option value="">Cả thu và trả</option><option value="thu" ${FT.chieu==='thu'?'selected':''}>Chỉ phải THU (khách)</option><option value="tra" ${FT.chieu==='tra'?'selected':''}>Chỉ phải TRẢ (chủ)</option></select>
+      <select id="tloc"><option value="canxl" ${FT.loc==='canxl'?'selected':''}>Còn nợ, hạn đến 2 tháng tới</option><option value="quahan" ${FT.loc==='quahan'?'selected':''}>Chỉ quá hạn</option><option value="cdc" ${FT.loc==='cdc'?'selected':''}>Đến hạn, chưa đối chiếu</option><option value="dathu" ${FT.loc==='dathu'?'selected':''}>Đã thanh toán đủ</option><option value="tatca" ${FT.loc==='tatca'?'selected':''}>Tất cả các kỳ</option></select>
+      <span class="grow"></span><button class="btn" id="addTT2">+ Ghi khoản thanh toán</button>
+    </div>
+    <div class="tiles">
+      <div class="tile red"><div class="n">${trU(sum(rows.filter(r => laThu(r.h) && r.k.tt.qh), r => r.k.conLai))}</div><div class="l">Phải THU đã quá hạn</div></div>
+      <div class="tile"><div class="n">${trU(sum(rows.filter(r => laThu(r.h) && r.k.conLai > 0 && r.k.han >= HOM_NAY && r.k.han <= addMonths(HOM_NAY,1)), r => r.k.conLai))}</div><div class="l">Phải THU trong 30 ngày tới</div></div>
+      <div class="tile amber"><div class="n">${trU(sum(rows.filter(r => !laThu(r.h) && r.k.tt.qh), r => r.k.conLai))}</div><div class="l">Phải TRẢ đã quá hạn</div></div>
+      <div class="tile"><div class="n">${trU(sum(rows.filter(r => !laThu(r.h) && r.k.conLai > 0 && r.k.han >= HOM_NAY && r.k.han <= addMonths(HOM_NAY,1)), r => r.k.conLai))}</div><div class="l">Phải TRẢ trong 30 ngày tới</div></div>
+    </div>
+    <div class="tbl-wrap"><table><thead><tr><th>Hạn</th><th>Dự án · đối tác</th><th></th><th>Kỳ</th><th class="num">Phải TT (tr)</th><th class="num">Đã TT (tr)</th><th class="num">Còn (tr)</th><th>Tình trạng</th></tr></thead><tbody>
+    ${show.map(({h,k}) => `<tr class="click" data-hd="${h.id}"><td>${fd(k.han)}</td><td>${esc(hdTen(h))}</td><td><span class="pill ${laThu(h)?'blue':'amber'}">${laThu(h)?'Thu':'Trả'}</span></td><td class="small">${k.stt}: ${fd(k.tu)}–${fd(k.den)}</td><td class="num">${tr(k.soTien)}</td><td class="num">${k.daTra ? tr(k.daTra) : '—'}</td><td class="num">${k.conLai ? tr(k.conLai) : '—'}</td><td><span class="pill ${k.tt.c}">${k.tt.t}</span></td></tr>`).join('') || '<tr><td colspan="8" class="muted">Không có kỳ nào.</td></tr>'}
+    </tbody></table></div>`;
+  $('#tch').onchange = e => { FT.chieu = e.target.value; rThanhToan(); };
+  $('#tloc').onchange = e => { FT.loc = e.target.value; rThanhToan(); };
+  $('#addTT2').onclick = () => editTT(null, (DB.hopDong[0]||{}).id);
+  document.querySelectorAll('#tab-thanhtoan [data-hd]').forEach(el => el.onclick = () => openHD(el.dataset.hd));
+}
+
+/* ================= DÒNG TIỀN ================= */
+let DT = {nam: HOM_NAY.getFullYear(), che: 'kh', da: ''};
+function dongTienThang(){
+  const m = Array.from({length:12}, (_, i) => ({i, khThu:0, khChi:0, ttThu:0, ttChi:0}));
+  DB.hopDong.filter(h => !DT.da || h.duAn === DT.da).forEach(h => {
+    tienDo(h).lich.forEach(k => { if(k.han.getFullYear() !== DT.nam) return; const r = m[k.han.getMonth()]; if(laThu(h)) r.khThu += k.soTien; else r.khChi += k.soTien; });
+  });
+  DB.thanhToan.forEach(t => { const h = DB.hopDong.find(x => x.id === t.hdId); if(!h || (DT.da && h.duAn !== DT.da)) return; const d = D(t.ngay); if(!d || d.getFullYear() !== DT.nam) return;
+    const v = Number(t.soTien) || 0, r = m[d.getMonth()];
+    const vao = t.loai === 'hoan_coc' ? !laThu(h) : laThu(h);   // hoàn cọc đảo chiều
+    if(vao) r.ttThu += v; else r.ttChi += v; });
+  return m;
+}
+function rDongTien(){
+  const m = dongTienThang(); const kh = DT.che === 'kh';
+  const thu = r => kh ? r.khThu : r.ttThu, chi = r => kh ? r.khChi : r.ttChi;
+  let lk = 0;
+  const years = new Set([HOM_NAY.getFullYear()]); DB.hopDong.forEach(h => { const a = D(h.batDau), b = ketThucThucTe(h); if(a && b) for(let y = a.getFullYear(); y <= Math.min(b.getFullYear(), a.getFullYear()+10); y++) years.add(y); });
+  $('#tab-dongtien').innerHTML = `
+    <div class="toolbar">
+      <select id="dnam">${[...years].sort().map(y => `<option ${y===DT.nam?'selected':''}>${y}</option>`).join('')}</select>
+      <select id="dche"><option value="kh" ${kh?'selected':''}>Kế hoạch theo lịch hợp đồng</option><option value="tt" ${!kh?'selected':''}>Thực tế đã ghi nhận</option></select>
+      <select id="dda"><option value="">Mọi dự án</option>${DB.duAn.map(d => `<option value="${d.id}" ${DT.da===d.id?'selected':''}>${esc(d.ten)}</option>`).join('')}</select>
+    </div>
+    <div class="card viz-root"><div style="font-weight:700;font-size:14px">Tiền vào và tiền ra theo tháng ${DT.nam} — ${kh ? 'kế hoạch (theo hạn thanh toán)' : 'thực tế đã ghi nhận'}, triệu đồng</div>
+      <div class="legend"><span><i style="background:var(--s-thu)"></i>Tiền vào (khách trả)</span><span><i style="background:var(--s-chi)"></i>Tiền ra (trả chủ)</span></div>
+      <div class="chart" id="chart"></div>
+      ${kh ? '' : '<div class="small muted">Thực tế gồm cả cọc và khoản khác đã ghi ở tab thanh toán.</div>'}</div>
+    <div class="tbl-wrap"><table><thead><tr><th>Tháng</th><th class="num">KH vào</th><th class="num">KH ra</th><th class="num">KH ròng</th><th class="num">TT vào</th><th class="num">TT ra</th><th class="num">TT ròng</th><th class="num">${kh?'KH':'TT'} ròng luỹ kế</th></tr></thead><tbody>
+    ${m.map(r => { lk += thu(r) - chi(r); return `<tr><td>T${r.i+1}/${DT.nam}</td><td class="num">${tr(r.khThu)}</td><td class="num">${tr(r.khChi)}</td><td class="num">${tr(r.khThu - r.khChi)}</td><td class="num">${tr(r.ttThu)}</td><td class="num">${tr(r.ttChi)}</td><td class="num">${tr(r.ttThu - r.ttChi)}</td><td class="num" style="color:${lk<0?'var(--red)':'inherit'}">${tr(lk)}</td></tr>`; }).join('')}
+    <tr class="sum"><td>Cả năm</td>${['khThu','khChi'].map(k => `<td class="num">${tr(m.reduce((s,r) => s + r[k], 0))}</td>`).join('')}<td class="num">${tr(m.reduce((s,r) => s + r.khThu - r.khChi, 0))}</td>${['ttThu','ttChi'].map(k => `<td class="num">${tr(m.reduce((s,r) => s + r[k], 0))}</td>`).join('')}<td class="num">${tr(m.reduce((s,r) => s + r.ttThu - r.ttChi, 0))}</td><td></td></tr>
+    </tbody></table></div>`;
+  $('#dnam').onchange = e => { DT.nam = Number(e.target.value); rDongTien(); };
+  $('#dche').onchange = e => { DT.che = e.target.value; rDongTien(); };
+  $('#dda').onchange = e => { DT.da = e.target.value; rDongTien(); };
+  drawBars($('#chart'), m.map(r => ({lb:`T${r.i+1}`, a:thu(r)/1e6, b:chi(r)/1e6})));
+}
+function drawBars(el, data){
+  const W = 900, H = 300, L = 48, R = 10, T = 12, B = 28;
+  const max = Math.max(1, ...data.flatMap(d => [d.a, d.b]));
+  const step = niceStep(max / 4); const top = Math.ceil(max / step) * step;
+  const y = v => T + (H - T - B) * (1 - v / top);
+  const gw = (W - L - R) / data.length, bw = Math.min(22, gw / 2 - 4);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ cột tiền vào và tiền ra theo tháng">`;
+  for(let v = 0; v <= top + 1e-9; v += step) s += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--text-secondary)">${v.toLocaleString('vi-VN')}</text>`;
+  data.forEach((d, i) => { const cx = L + gw * i + gw / 2;
+    [[d.a, 'var(--s-thu)', cx - bw - 1], [d.b, 'var(--s-chi)', cx + 1]].forEach(([v, c, x]) => { if(v <= 0) return; const yy = y(v), h = y(0) - yy, r = Math.min(4, h);
+      s += `<path d="M${x},${y(0)} V${yy + r} Q${x},${yy} ${x + r},${yy} H${x + bw - r} Q${x + bw},${yy} ${x + bw},${yy + r} V${y(0)} Z" fill="${c}"/>`; });
+    s += `<rect x="${L + gw * i}" y="${T}" width="${gw}" height="${H - T - B}" fill="transparent" data-i="${i}"/>`;
+    s += `<text x="${cx}" y="${H - 9}" text-anchor="middle" font-size="11" fill="var(--text-secondary)">${d.lb}</text>`; });
+  s += `<line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="#9ca3af"/></svg><div class="tip"></div>`;
+  el.innerHTML = s;
+  const tip = el.querySelector('.tip');
+  el.querySelectorAll('rect[data-i]').forEach(r => { r.onmousemove = e => { const d = data[r.dataset.i]; const b = el.getBoundingClientRect();
+      tip.innerHTML = `<b>${d.lb}</b><br>Vào: ${d.a.toLocaleString('vi-VN',{maximumFractionDigits:1})} tr<br>Ra: ${d.b.toLocaleString('vi-VN',{maximumFractionDigits:1})} tr<br>Ròng: ${(d.a-d.b).toLocaleString('vi-VN',{maximumFractionDigits:1})} tr`;
+      tip.style.display = 'block'; tip.style.left = Math.min(e.clientX - b.left + 12, b.width - 150) + 'px'; tip.style.top = (e.clientY - b.top - 10) + 'px'; r.setAttribute('fill','rgba(0,0,0,.04)'); };
+    r.onmouseleave = () => { tip.style.display = 'none'; r.setAttribute('fill','transparent'); }; });
+}
+function niceStep(x){ const p = Math.pow(10, Math.floor(Math.log10(x || 1))); const n = x / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; }
+
+/* ================= THỜI HẠN (GANTT) ================= */
+function rThoiHan(){
+  const hs = DB.hopDong.filter(h => h.batDau && (h.ketThuc || h.ngayThanhLy)).sort((a,b) => (a.duAn+(laThu(a)?1:0)).localeCompare(b.duAn+(laThu(b)?1:0)) || (a.batDau < b.batDau ? -1 : 1));
+  if(!hs.length){ $('#tab-thoihan').innerHTML = '<div class="card muted">Chưa có hợp đồng có đủ ngày bắt đầu/kết thúc.</div>'; return; }
+  const a0 = new Date(Math.min(...hs.map(h => D(h.ngayBanGiao || h.batDau)), HOM_NAY)); a0.setMonth(0, 1);
+  const a1 = new Date(Math.max(...hs.map(h => ketThucThucTe(h)), HOM_NAY)); a1.setFullYear(a1.getFullYear() + 1, 0, 1);
+  const pos = d => ((d - a0) / (a1 - a0) * 100).toFixed(2) + '%';
+  let axis = ''; for(let y = a0.getFullYear(); y <= a1.getFullYear(); y++) axis += `<span style="left:${pos(new Date(y,0,1))}">${y}</span>`;
+  $('#tab-thoihan').innerHTML = `
+    <div class="legend"><span><i style="background:var(--s-thu)"></i>Cho thuê / dịch vụ (thu)</span><span><i style="background:var(--s-chi)"></i>Thuê vào (trả)</span><span><i style="background:var(--red);width:3px"></i>Ngày xem ${fd(HOM_NAY)}</span><span class="muted">Mờ = đã hết hạn / thanh lý</span></div>
+    <div class="card gantt" style="padding:6px 8px">
+      <div class="g-row"><div class="lbl muted">Hợp đồng</div><div class="g-axis">${axis}</div></div>
+      ${hs.map(h => { const b = D(h.ngayBanGiao || h.batDau), e = ketThucThucTe(h), st = trangThaiHD(h);
+        return `<div class="g-row"><div class="lbl" title="${esc(hdTen(h))}"><b>${esc(duAnTen(h.duAn))}</b> · ${esc(h.doiTac)}</div><div class="g-track">
+          <div class="g-today" style="left:${pos(HOM_NAY)}"></div>
+          <div class="g-bar ${laThu(h)?'thu':'chi'} ${dangHieuLuc(h)||D(h.batDau)>HOM_NAY?'':'ended'}" data-hd="${h.id}" style="left:${pos(b)};width:calc(${pos(e)} - ${pos(b)})" title="${esc(hdTen(h))}: ${fd(b)} → ${fd(e)} · ${st.t}"></div></div></div>`; }).join('')}
+    </div>
+    <h2>Mốc hết hạn sắp tới</h2>
+    <div class="tbl-wrap"><table><thead><tr><th>Ngày hết hạn</th><th>Dự án · đối tác</th><th>Chiều</th><th class="num">Còn (ngày)</th><th>HĐ đối ứng cùng dự án</th></tr></thead><tbody>
+      ${DB.hopDong.filter(dangHieuLuc).map(h => ({h, e: ketThucThucTe(h)})).filter(x => x.e).sort((a,b) => a.e - b.e).map(({h,e}) => {
+        const doi = DB.hopDong.filter(x => x.duAn === h.duAn && laThu(x) !== laThu(h) && dangHieuLuc(x));
+        const n = daysBetween(HOM_NAY, e);
+        return `<tr class="click" data-hd="${h.id}"><td>${fd(e)}</td><td>${esc(hdTen(h))}</td><td><span class="pill ${laThu(h)?'blue':'amber'}">${laThu(h)?'Thu':'Trả'}</span></td><td class="num"><span class="pill ${n<=30?'red':n<=90?'amber':'gray'}">${n.toLocaleString('vi-VN')}</span></td><td class="small">${doi.map(x => `${esc(x.doiTac)} → ${fd(ketThucThucTe(x))}`).join('<br>') || '—'}</td></tr>`; }).join('')}
+    </tbody></table></div>`;
+  document.querySelectorAll('#tab-thoihan [data-hd]').forEach(el => el.onclick = () => openHD(el.dataset.hd));
+}
+
+/* ================= DỮ LIỆU ================= */
+function rDuLieu(){
+  const g = window.DU_LIEU_GOC;
+  const on = !!(CLOUD && CLOUD.url);
+  $('#tab-dulieu').innerHTML = `
+    <div class="card"><b>Kết nối Google Sheet</b>
+      <p class="small muted">${on ? `Đang dùng chung dữ liệu với file <b>KVMB_Quan_ly_hop_dong_cho_thue_2026</b>. Mỗi lần Lưu trên app sẽ ghi ngay vào Sheet; sửa trực tiếp trên Sheet thì bấm <b>Tải lại từ Sheet</b>.${QUEUE.length ? ` <span class="pill amber">${QUEUE.length} thay đổi chưa gửi</span>` : ''}${SYNC.err ? ` <span class="pill red">${esc(SYNC.err)}</span>` : ''}` : 'Chưa kết nối — dữ liệu chỉ nằm trên trình duyệt này. Dán link ứng dụng web (…/exec) và mã kết nối do quản trị gửi.'}</p>
+      <form class="form" id="fCloud">
+        <div class="full"><label>Link ứng dụng web Apps Script (…/exec)</label><input name="url" value="${esc(on ? CLOUD.url : '')}" placeholder="https://script.google.com/macros/s/…/exec"></div>
+        <div><label>Mã kết nối</label><input name="key" type="password" value="${esc(on ? CLOUD.key : '')}"></div>
+        <div><label>Tên người sửa (ghi vào cột "Sửa bởi")</label><input name="nguoi" value="${esc((CLOUD && CLOUD.nguoi) || '')}"></div></form>
+      <div class="toolbar"><button class="btn" id="cSave">${on ? 'Lưu cài đặt' : 'Kết nối'}</button>${on ? `<button class="btn ghost" id="cPull">Tải lại từ Sheet</button>${QUEUE.length ? '<button class="btn ghost" id="cFlush">Gửi lại thay đổi</button>' : ''}<button class="btn ghost" id="cPush">Ghi dữ liệu trên máy lên Sheet</button><button class="btn danger" id="cOff">Ngắt kết nối</button>` : ''}</div></div>
+    <div class="card"><b>Sao lưu / chuyển máy</b><p class="small muted">${on ? 'Xuất file JSON để sao lưu bản chụp dữ liệu. Nhập JSON sẽ ghi đè toàn bộ Sheet.' : 'Dữ liệu đang lưu trên trình duyệt này. Xuất file JSON để sao lưu hoặc gửi máy khác rồi Nhập lại.'}</p>
+      <div class="toolbar"><button class="btn" id="exJ">Xuất JSON</button><label class="btn ghost" style="cursor:pointer">Nhập JSON<input type="file" id="imJ" accept=".json" hidden></label>
+      <button class="btn ghost" id="exC">Xuất CSV lịch thanh toán</button>${on ? '' : '<button class="btn danger" id="reset">Nạp lại dữ liệu gốc</button>'}</div></div>
+    <div class="card"><b>Dự án</b>
+      <div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>Mã</th><th>Tên</th><th>Địa chỉ / ghi chú</th><th></th></tr></thead><tbody>
+      ${DB.duAn.map(d => `<tr><td>${esc(d.id)}</td><td>${esc(d.ten)}</td><td class="small">${esc(d.ghiChu||'')}</td><td><button class="btn sm ghost" data-sda="${d.id}">Sửa</button></td></tr>`).join('')}</tbody></table></div>
+      <button class="btn sm" id="addDA">+ Thêm dự án</button></div>
+    <div class="card small"><b>Dữ liệu gốc</b>: ${g ? esc(g.nguon || '') : 'không có'}<br>${g && g.luuY ? `<div style="white-space:pre-wrap;margin-top:6px">${esc(g.luuY)}</div>` : ''}</div>`;
+  $('#exJ').onclick = () => download(`KVMB_hop_dong_${iso(new Date())}.json`, JSON.stringify(DB, null, 1), 'application/json');
+  $('#imJ').onchange = e => { const f = e.target.files[0]; if(!f) return; f.text().then(t => { try{ const o = JSON.parse(t); if(!o.hopDong) throw 0; if(confirm(CLOUD && CLOUD.url ? 'GHI ĐÈ TOÀN BỘ dữ liệu trên Google Sheet (mọi người dùng chung) bằng file này?' : 'Thay toàn bộ dữ liệu hiện tại bằng file này?')){ DB = o; commit({action:'replaceAll', db: o}); render(); } }catch(_){ alert('File không đúng định dạng.'); } }); };
+  $('#exC').onclick = () => { const L = [['Du an','Chieu','Doi tac','So HD','Ky','Tu','Den','Han','Phai TT (d)','Da TT (d)','Con (d)','Tinh trang']];
+    DB.hopDong.forEach(h => tienDo(h).lich.forEach(k => L.push([duAnTen(h.duAn), laThu(h)?'Thu':'Tra', h.doiTac, h.soHd, k.stt, fd(k.tu), fd(k.den), fd(k.han), k.soTien, k.daTra, k.conLai, k.tt.t])));
+    download(`KVMB_lich_thanh_toan_${iso(new Date())}.csv`, '﻿' + L.map(r => r.map(c => `"${String(c ?? '').replace(/"/g,'""')}"`).join(',')).join('\n'), 'text/csv'); };
+  $('#cSave').onclick = async () => { const fm = new FormData($('#fCloud')); const url = String(fm.get('url')||'').trim(), key = String(fm.get('key')||'').trim();
+    if(!url){ alert('Cần link ứng dụng web.'); return; }
+    if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(url) && !confirm('Link không giống link Apps Script. Vẫn dùng?')) return;
+    const cu = CLOUD; CLOUD = {url, key, nguoi: String(fm.get('nguoi')||'').trim()};
+    const ok = await pull(true);
+    if(!ok){ alert('Không kết nối được: ' + SYNC.err); CLOUD = cu; showSync(); return; }
+    localStorage.setItem(KEY_CLOUD, JSON.stringify(CLOUD)); render(); };
+  if(on){
+    $('#cPull').onclick = () => pull(true);
+    if($('#cFlush')) $('#cFlush').onclick = async () => { await flush(); render(); };
+    $('#cPush').onclick = () => { if(confirm('GHI ĐÈ TOÀN BỘ dữ liệu trên Google Sheet bằng dữ liệu đang có trên máy này?')){ commit({action:'replaceAll', db: DB}); } };
+    $('#cOff').onclick = () => { if(confirm('Ngắt kết nối? App sẽ chỉ lưu trên máy này (dữ liệu trên Sheet giữ nguyên).')){ CLOUD = null; QUEUE = []; saveQ(); localStorage.removeItem(KEY_CLOUD); SYNC.err = ''; render(); showSync(); } };
+  }
+  if($('#reset')) $('#reset').onclick = () => { if(CLOUD && CLOUD.url){ pull(true); return; } if(confirm('Xoá mọi thay đổi trên máy này và nạp lại dữ liệu gốc?')){ DB = seed(); save(); render(); } };
+  $('#addDA').onclick = () => { const ten = prompt('Tên dự án:'); if(!ten) return; const d = {id: uid('da_'), ten}; DB.duAn.push(d); commit({action:'saveDA', da: d}); render(); };
+  document.querySelectorAll('[data-sda]').forEach(b => b.onclick = () => { const d = DB.duAn.find(x => x.id === b.dataset.sda); const ten = prompt('Tên dự án:', d.ten); if(ten === null) return; d.ten = ten || d.ten; const gc = prompt('Địa chỉ / ghi chú:', d.ghiChu || ''); if(gc !== null) d.ghiChu = gc; commit({action:'saveDA', da: d}); render(); });
+}
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+
+/* ================= MODAL ================= */
+function modal(html){ $('#modal').innerHTML = html; $('#modalBg').classList.add('show'); }
+function closeModal(){ $('#modalBg').classList.remove('show'); }
+$('#modalBg').onclick = e => { if(e.target.id === 'modalBg') closeModal(); };
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeModal(); });
+
+$('#syncSt').onclick = () => { if(CLOUD && CLOUD.url){ pull(true); } document.querySelector('#tabs [data-tab="dulieu"]').click(); };
+render(); showSync();
+if(CLOUD && CLOUD.url) pull(true);
+document.addEventListener('visibilitychange', () => { if(!document.hidden && CLOUD && CLOUD.url && Date.now() - SYNC.lastLoad > 120000) pull(false); });
+window.addEventListener('online', () => flush());
+</script>
+</body>
+</html>
