@@ -238,6 +238,8 @@ function trangThaiHD(hd){
   return {t:'Đang hiệu lực', c:'green'};
 }
 const dangHieuLuc = hd => { const s = trangThaiHD(hd).t; return s === 'Đang hiệu lực' || /^Còn/.test(s); };
+/* Cọc còn đang giữ/đặt: HĐ đang chạy HOẶC đã ký nhưng chưa đến ngày tính tiền (cọc đã nhận/nộp rồi) */
+const conCoc = hd => { const s = trangThaiHD(hd).t; return s === 'Chưa bắt đầu' || s === 'Đang hiệu lực' || /^Còn/.test(s); };
 
 /* Giá thuê/tháng tại 1 ngày (có lịch tăng giá) — chưa VAT */
 function giaTai(hd, d){
@@ -358,8 +360,8 @@ function rTongQuan(){
   let qhThu = 0, qhTra = 0, cdc = 0;
   hl.forEach(h => { const p = tienDo(h); cdc += p.chuaDC; if(laThu(h)) qhThu += p.quaHan; else qhTra += p.quaHan; });
   const sap = DB.hopDong.filter(h => trangThaiHD(h).sap).length;
-  const cocGiu = hl.filter(laThu).reduce((s,h) => s + (Number(h.tienCoc)||0), 0);
-  const cocDat = hl.filter(h => !laThu(h)).reduce((s,h) => s + (Number(h.tienCoc)||0), 0);
+  const cocGiu = DB.hopDong.filter(conCoc).filter(laThu).reduce((s,h) => s + (Number(h.tienCoc)||0), 0);
+  const cocDat = DB.hopDong.filter(conCoc).filter(h => !laThu(h)).reduce((s,h) => s + (Number(h.tienCoc)||0), 0);
   const cb = canhBao();
   const tiles = [
     ['Tiền thu/tháng (HĐ đang chạy)', trU(thuTh), ''], ['Tiền trả chủ/tháng', trU(chiTh), ''],
