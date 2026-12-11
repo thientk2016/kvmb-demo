@@ -209,7 +209,8 @@ function diaDiemGanNhat(){
 /* Đánh giá theo Quy tắc chấm công KVMB (mục II) — chỉ để hiển thị cho nhân sự */
 function danhGia(vao, ra){
   const c=(data&&data.cauHinh)||DEMO.cauHinh, v=toMin(vao), r=toMin(ra), out=[];
-  const gv=toMin(c.gioVao), gr=toMin(c.gioRa), ms=toMin(c.mocSang), mc=toMin(c.mocChieu), vc=toMin(c.vaoChieuMuonNhat), r7=toMin(c.raThuBay);
+  const ns=nsHienTai(); // ca riêng của từng người (Danh mục NS cột I,J) — 11/12/2026
+  const gv=toMin((ns&&ns.gioVao)||c.gioVao), gr=toMin((ns&&ns.gioRa)||c.gioRa), ms=toMin(c.mocSang), mc=toMin(c.mocChieu), vc=toMin(c.vaoChieuMuonNhat), r7=toMin(c.raThuBay);
   const thuBay = new Date().getDay()===6;
   // Đi muộn / về sớm KHÔNG trừ công (có hay không xin phép) — chỉ ghi chuyên cần.
   if (v!=null) out.push(v<=gv?['g','Vào đúng giờ']:['a',`Đi muộn ${v-gv} phút — không trừ công, có ghi chuyên cần`]);

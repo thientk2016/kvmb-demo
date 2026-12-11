@@ -101,7 +101,7 @@ function layCauHinh_() {
     ok: true,
     cauHinh: ts,
     nhanSu: docNhanSu_().map(function (n) {
-      return { ten: n.ten, viTri: n.viTri, phong: n.phong, ghiChu: n.ghiChu, canPin: !!n.pin };
+      return { ten: n.ten, viTri: n.viTri, phong: n.phong, ghiChu: n.ghiChu, canPin: !!n.pin, gioVao: n.gioVao, gioRa: n.gioRa };
     }),
     diaDiem: docDiaDiem_(),
     gioMayChu: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss')
@@ -111,7 +111,7 @@ function layCauHinh_() {
 function docNhanSu_() {
   var ss = SpreadsheetApp.getActive();
   var sh = ss.getSheetByName(SH_NS);
-  var v = sh.getRange(3, 1, Math.max(1, sh.getLastRow() - 2), 6).getValues();
+  var v = sh.getRange(3, 1, Math.max(1, sh.getLastRow() - 2), 10).getValues(); // I,J = giờ vào/ra riêng (11/12/2026)
   var pins = {};
   var shPin = ss.getSheetByName(SH_PIN);
   if (shPin && shPin.getLastRow() > 1) {
@@ -121,7 +121,8 @@ function docNhanSu_() {
   }
   return v.filter(function (r) { return r[1] && String(r[4]).indexOf('Đang làm') === 0; })
     .map(function (r) {
-      return { ten: String(r[1]).trim(), viTri: r[2], phong: r[3], ghiChu: r[5] || '', pin: pins[chuan_(r[1])] || '' };
+      return { ten: String(r[1]).trim(), viTri: r[2], phong: r[3], ghiChu: r[5] || '', pin: pins[chuan_(r[1])] || '',
+               gioVao: r[8] === '' ? '' : gioTxt_(r[8]), gioRa: r[9] === '' ? '' : gioTxt_(r[9]) };
     });
 }
 

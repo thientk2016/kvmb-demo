@@ -17,7 +17,8 @@ Apps Script (apps-script/Code.gs) — lấy GIỜ MÁY CHỦ, so vị trí với
    ▼
 Google Sheets "Cham_cong_KVMB_App_2026"
    ├─ Cấu hình              giờ chuẩn (mốc ghi đi muộn/về sớm), bật/tắt bắt buộc ảnh
-   ├─ Danh mục NS           app đọc danh sách tên ("Đang làm việc")
+   ├─ Danh mục NS           app đọc danh sách tên ("Đang làm việc");
+   │                        cột I, J = giờ vào/ra RIÊNG từng người (trống = theo Cấu hình), vd Trinh 08:20–17:20
    ├─ Danh mục dự án        toạ độ + bán kính 300m
    ├─ Nhật ký chấm công     app ghi: Ngày, Họ tên, Phòng, Giờ vào, Giờ ra, Địa điểm, link ảnh
    │                        tự tính: Giờ công, Trạng thái (đi muộn/về sớm, có phép/không phép), Công ngày (có chấm = 1; T7 = 0,5)
