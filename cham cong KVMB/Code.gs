@@ -416,7 +416,8 @@ function apDungDon_(ten, ngayApDung, loai, gioDeNghi, lyDo) {
   var nk = SpreadsheetApp.getActive().getSheetByName(SH_NHATKY);
   var dong = timDong_(nk, ngayStr, ns.ten) || taoDong_(nk, ngayStr, ns);
 
-  var g = String(gioDeNghi || '');
+  // Sheets tự đổi "17:00" thành giá trị giờ (Date 1899) → định dạng lại HH:mm (12/12/2026)
+  var g = gioDeNghi instanceof Date ? Utilities.formatDate(gioDeNghi, TZ, 'HH:mm') : String(gioDeNghi || '');
   var nuaNgay = /sáng|chiều|nửa/i.test(g);
   var vao = /vào\s*(\d{1,2})[:h](\d{2})/i.exec(g), ra = /ra\s*(\d{1,2})[:h](\d{2})/i.exec(g);
   var datGio = function (cot, m) {
