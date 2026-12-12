@@ -68,9 +68,9 @@
     <button class="btn ghost" id="btnCloseCfg">Đóng</button>
     <hr style="border:none;border-top:1px solid var(--line);margin:16px 0 4px">
     <h2>Quản trị (chỉ admin)</h2>
-    <p class="muted">Nhập mã quản trị để thêm dự án / sửa toạ độ. Mã chỉ giữ đến khi đóng trình duyệt.</p>
+    <p class="muted">Nhập mã quản trị để duyệt đơn và thêm dự án / sửa toạ độ. Mã chỉ giữ đến khi đóng trình duyệt.</p>
     <input id="maAdmin" type="password" autocomplete="off" placeholder="Mã quản trị">
-    <button class="btn ghost" id="btnAdmin">Mở quản trị dự án</button>
+    <button class="btn ghost" id="btnAdmin">Mở quản trị (dự án + duyệt đơn)</button>
   </div>
 
   <!-- CHỌN NGƯỜI -->
@@ -87,6 +87,7 @@
   <div class="tabs">
     <button class="tab active" data-tab="cham">Chấm công</button>
     <button class="tab" data-tab="don">Xin nghỉ / Sửa công</button>
+    <button class="tab hidden" data-tab="duyet" id="tabBtnDuyet">Duyệt đơn</button>
     <button class="tab hidden" data-tab="duan" id="tabBtnDuAn">Dự án</button>
   </div>
 
@@ -132,6 +133,17 @@
       <button class="btn" id="btnDon">Gửi đơn</button>
       <p class="muted" id="hanNote" style="margin-top:10px"></p>
     </div>
+  </div>
+
+  <!-- DUYỆT ĐƠN (chỉ hiện khi admin mở khoá) — 12/12/2026 -->
+  <div id="tabDuyet" class="hidden">
+    <div class="card">
+      <h2>Đơn chờ duyệt</h2>
+      <p class="muted" style="margin-top:0">Bấm Duyệt là đơn tự ghi vào Nhật ký chấm công. Từ chối thì đơn chỉ lưu lại, không ghi công.</p>
+      <div id="donCho" class="muted">Đang tải…</div>
+      <button class="btn ghost" id="btnTaiDon">↻ Tải lại</button>
+    </div>
+    <div class="card"><h2>Đã xử lý gần đây</h2><div id="donXong" class="muted"></div></div>
   </div>
 
   <!-- QUẢN TRỊ DỰ ÁN (chỉ hiện khi admin mở khoá) -->
@@ -407,7 +419,8 @@ async function moQuanTri(){
     if(!r.ok) throw new Error(r.loi);
     maAdmin=ma; sessionStorage.setItem('kvmbcc_admin',ma); $('maAdmin').value='';
     dsDuAn=r.diaDiem; veDuAn(); $('tabBtnDuAn').classList.remove('hidden');
-    $('settingCard').classList.add('hidden'); $('tabBtnDuAn').click(); toast('Đã mở quản trị dự án.');
+    $('tabBtnDuyet').classList.remove('hidden');
+    $('settingCard').classList.add('hidden'); $('tabBtnDuyet').click(); taiDon(); toast('Đã mở quản trị.');
   }catch(e){ sessionStorage.removeItem('kvmbcc_admin'); maAdmin=''; toast(esc(e.message),true); }
 }
 function veDuAn(){
@@ -446,6 +459,45 @@ async function luuDuAn(){
   }catch(e){ toast('Chưa lưu được: '+esc(e.message),true); }
 }
 
+/* ===================== DUYỆT ĐƠN (admin) — 12/12/2026 ===================== */
+let dsDon = [];
+async function taiDon(){
+  if(!maAdmin) return;
+  try{
+    const r=await apiPost({action:'admin',op:'dsDon',maAdmin});
+    if(!r.ok) throw new Error(r.loi);
+    dsDon=r.don||[]; veDon();
+  }catch(e){ $('donCho').textContent='Không tải được đơn: '+e.message; }
+}
+function theDon(d, coNut){
+  const nut = coNut ? `<div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn" style="margin:0" onclick="duyetDon(${d.dong},'Đã duyệt')">✓ Duyệt</button>
+      <button class="btn ghost" style="margin:0" onclick="duyetDon(${d.dong},'Từ chối')">✗ Từ chối</button></div>`
+    : `<div style="margin-top:6px"><span class="pill ${d.trangThai==='Đã duyệt'?'g':'r'}">${esc(d.trangThai)}</span> <span class="muted">${esc(d.ghiChu||'')} ${esc(d.daGhi||'')}</span></div>`;
+  return `<div style="border-top:1px solid var(--line);padding:10px 0">
+    <div style="font-weight:600">${esc(d.ten)} <span class="muted" style="font-weight:400">· ${esc(d.phong)}</span></div>
+    <div><b>${esc(d.loai)}</b> — ngày ${esc(d.ngay)} — ${esc(d.gio)}</div>
+    <div class="muted">${esc(d.lyDo)}</div>
+    <div class="muted" style="font-size:12px">Gửi lúc ${esc(d.guiLuc)}</div>${nut}</div>`;
+}
+function veDon(){
+  const cho=dsDon.filter(d=>d.trangThai!=='Đã duyệt'&&d.trangThai!=='Từ chối');
+  const xong=dsDon.filter(d=>d.trangThai==='Đã duyệt'||d.trangThai==='Từ chối');
+  $('donCho').innerHTML = cho.length ? cho.map(d=>theDon(d,true)).join('') : 'Không có đơn nào chờ duyệt.';
+  $('donXong').innerHTML = xong.length ? xong.map(d=>theDon(d,false)).join('') : 'Chưa có.';
+  $('tabBtnDuyet').textContent = cho.length ? `Duyệt đơn (${cho.length})` : 'Duyệt đơn';
+}
+async function duyetDon(dong, ketQua){
+  let ghiChu='';
+  if(ketQua==='Từ chối'){ ghiChu=prompt('Lý do từ chối (có thể để trống):','')??null; if(ghiChu===null) return; }
+  try{
+    const r=await apiPost({action:'admin',op:'duyetDon',maAdmin,dong,ketQua,ghiChu});
+    if(r.don){ dsDon=r.don; veDon(); }
+    if(!r.ok) throw new Error(r.loi);
+    toast(esc(r.thongBao));
+  }catch(e){ toast('Chưa xử lý được: '+esc(e.message),true); }
+}
+
 /* ===================== SỰ KIỆN ===================== */
 function tick(){ const d=new Date(); $('clk').textContent=hm(d)+':'+pad(d.getSeconds());
   $('clkDate').textContent=d.toLocaleDateString('vi-VN',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'}); }
@@ -458,6 +510,7 @@ $('btnAdmin').onclick=moQuanTri;
 $('daChon').onchange=chonDuAn;
 $('btnDaGPS').onclick=layGpsDuAn;
 $('btnDaLuu').onclick=luuDuAn;
+$('btnTaiDon').onclick=taiDon;
 $('donLoai').onchange=capNhatHan;
 $('donNgay').value=ngayISO(new Date()); capNhatHan();
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
@@ -465,6 +518,7 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
   $('tabCham').classList.toggle('hidden',b.dataset.tab!=='cham');
   $('tabDon').classList.toggle('hidden',b.dataset.tab!=='don');
   $('tabDuan').classList.toggle('hidden',b.dataset.tab!=='duan');
+  $('tabDuyet').classList.toggle('hidden',b.dataset.tab!=='duyet');
 });
 $('btnSetting').onclick=()=>{ $('cfgUrl').value=cfg.url; $('cfgKey').value=cfg.key; $('settingCard').classList.toggle('hidden'); };
 $('btnCloseCfg').onclick=()=>$('settingCard').classList.add('hidden');
@@ -476,7 +530,7 @@ $('btnSaveCfg').onclick=()=>{
 };
 // Cho phép HCNS gửi 1 link cài sẵn: index.html#url=...&key=...
 (function(){ const h=new URLSearchParams(location.hash.slice(1));
-  if(h.get('url')){ cfg.url=h.get('url'); cfg.key=h.get('key')||''; localStorage.setItem(LS.url,cfg.url); localStorage.setItem(LS.key,cfg.key); history.replaceState(null,'',location.pathname); } })();
+  if(h.get('url')){ cfg.url=h.get('url'); cfg.key=h.get('key')||''; localStorage.setItem(LS.url,cfg.url); localStorage.setItem(LS.key,cfg.key); /* GIỮ #url=…&key=… trên thanh địa chỉ: iPhone 'Thêm vào MH chính' lưu nguyên link; app ngoài màn hình chính có bộ nhớ riêng nên cần link đầy đủ (sửa 09/12, áp lại 11/12/2026) */ } })();
 khoiDong();
 </script>
 </body>

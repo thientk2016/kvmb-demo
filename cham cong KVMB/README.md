@@ -25,6 +25,7 @@ Google Sheets "Cham_cong_KVMB_App_2026"
    ├─ Bảng chấm công tháng  lưới công theo ngày + tổng công, số lần đi muộn/về sớm/thiếu chấm, phép năm
    ├─ Theo dõi phép         phép tích luỹ, đã dùng, còn lại
    ├─ Đơn từ app            HCNS chọn "Đã duyệt" → đơn TỰ ghi vào Nhật ký
+   │                        hoặc ADMIN duyệt ngay trên app: Cài đặt ▸ Quản trị ▸ tab "Duyệt đơn" (Duyệt / Từ chối)
    └─ App - PIN (ẩn)        PIN cá nhân, chống chấm hộ
 ```
 

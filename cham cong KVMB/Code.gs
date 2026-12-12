@@ -304,6 +304,8 @@ function khoangCach_(a1, o1, a2, o2) {
  */
 function quanTri_(d) {
   if (d.op === 'kiemTra') return { ok: true, diaDiem: docDiaDiem_() };
+  if (d.op === 'dsDon') return { ok: true, don: docDonCho_() };
+  if (d.op === 'duyetDon') return duyetDon_(d);
   if (d.op !== 'luu') return { ok: false, loi: 'op không hợp lệ.' };
 
   var ten = String(d.ten || '').trim();
@@ -327,6 +329,48 @@ function quanTri_(d) {
     (d.nguon === 'gps' ? ' — lấy GPS tại chỗ' + (d.doChinhXac ? ' ±' + Math.round(d.doChinhXac) + 'm' : '') : ' — nhập tay');
   sh.getRange(dong, 2, 1, 7).setValues([[ten, String(d.diaChi || ''), String(d.phuong || ''), lat, lng, bk, ghiChu]]);
   return { ok: true, dong: dong, thongBao: 'Đã lưu "' + ten + '" (dòng ' + dong + ').', diaDiem: docDiaDiem_() };
+}
+
+// ====== DUYỆT ĐƠN TRÊN APP (chỉ admin) — 12/12/2026 ======
+/** Danh sách đơn trong "Đơn từ app": đơn chờ duyệt + 15 đơn xử lý gần nhất. */
+function docDonCho_() {
+  var sh = SpreadsheetApp.getActive().getSheetByName(SH_DONTU);
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var v = sh.getRange(2, 1, last - 1, 10).getDisplayValues();
+  var ds = v.map(function (r, i) {
+    return { dong: i + 2, guiLuc: r[0], ten: r[1], phong: r[2], ngay: r[3], loai: r[4], gio: r[5], lyDo: r[6],
+             trangThai: r[7] || 'Chờ duyệt', ghiChu: r[8], daGhi: r[9] };
+  }).filter(function (x) { return x.ten; });
+  var cho = ds.filter(function (x) { return x.trangThai !== 'Đã duyệt' && x.trangThai !== 'Từ chối'; });
+  var xong = ds.filter(function (x) { return x.trangThai === 'Đã duyệt' || x.trangThai === 'Từ chối'; }).slice(-15).reverse();
+  return cho.concat(xong);
+}
+
+/** d.dong, d.ketQua ('Đã duyệt' | 'Từ chối'), d.ghiChu (tuỳ chọn). Duyệt → ghi luôn vào Nhật ký như khi HCNS chọn trên Sheet. */
+function duyetDon_(d) {
+  var kq = String(d.ketQua || '');
+  if (kq !== 'Đã duyệt' && kq !== 'Từ chối') return { ok: false, loi: 'Kết quả phải là Đã duyệt / Từ chối.' };
+  var sh = SpreadsheetApp.getActive().getSheetByName(SH_DONTU);
+  var dong = Number(d.dong) || 0;
+  if (dong < 2 || dong > sh.getLastRow()) return { ok: false, loi: 'Không thấy đơn ở dòng ' + dong + '.' };
+  var r = sh.getRange(dong, 1, 1, 10).getValues()[0];
+  if (r[7] === 'Đã duyệt' || r[7] === 'Từ chối') return { ok: false, loi: 'Đơn này đã được xử lý (' + r[7] + ').', don: docDonCho_() };
+  var luc = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm');
+  var gc = String(d.ghiChu || '').trim();
+  sh.getRange(dong, 8, 1, 2).setValues([[kq, (gc ? gc + ' — ' : '') + kq + ' qua app lúc ' + luc]]);
+  var thongBao = kq === 'Từ chối' ? 'Đã từ chối đơn của ' + r[1] + '.' : '';
+  if (kq === 'Đã duyệt' && !r[9]) {
+    try {
+      var dongNK = apDungDon_(r[1], r[3], r[4], r[5], r[6]);
+      sh.getRange(dong, 10).setValue('✓ dòng ' + dongNK);
+      thongBao = 'Đã duyệt đơn của ' + r[1] + ' — ghi vào Nhật ký dòng ' + dongNK + '.';
+    } catch (err) {
+      sh.getRange(dong, 10).setValue('Lỗi: ' + err.message);
+      thongBao = 'Đã duyệt nhưng CHƯA ghi được vào Nhật ký: ' + err.message;
+    }
+  }
+  return { ok: true, thongBao: thongBao, don: docDonCho_() };
 }
 
 // ====== ĐƠN TỪ (mẫu 5 dòng) ======
@@ -392,7 +436,9 @@ function apDungDon_(ten, ngayApDung, loai, gioDeNghi, lyDo) {
       break;
     case 'Nghỉ không lương':
     case 'Nghỉ ốm':
-      if (!nuaNgay) nk.getRange(dong, C.CONG_HCNS).setValue(0);
+      // cả ngày = 0; nửa ngày: ngày thường còn 0,5, Thứ Bảy (chỉ làm sáng) = 0 — 12/12/2026
+      var thuBay = new Date(ngayStr + 'T00:00:00').getDay() === 6;
+      nk.getRange(dong, C.CONG_HCNS).setValue(nuaNgay && !thuBay ? 0.5 : 0);
       break;
     case 'Quên chấm vào ca':
       datGio(C.VAO, vao); break;
