@@ -984,6 +984,8 @@ $('btnLogin').onclick=async()=>{
   await dangNhap(false);
 };
 $('lgPin').onkeydown=e=>{ if(e.key==='Enter') $('btnLogin').click(); };
+// mở link mới (#url=…&key=…) khi app đang mở sẵn → trình duyệt chỉ đổi phần sau dấu #, không tải lại trang
+window.addEventListener('hashchange',()=>{ const h=new URLSearchParams(location.hash.slice(1)); if(h.get('url')&&h.get('key')){ docHash(); location.reload(); } });
 $('btnReload').onclick=async()=>{ try{ await taiDuLieu(); moTab(tab); toast('Đã tải lại lúc '+esc(S.gio)); }catch(e){ toast(esc(e.message),true); } };
 
 khoiDong();
