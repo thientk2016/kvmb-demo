@@ -525,7 +525,8 @@ function napBoLoc(){
   if(!$('dlNS')){ const dl=document.createElement('datalist'); dl.id='dlNS'; document.body.appendChild(dl); }
   $('dlNS').innerHTML=S.nhanSu.map(n=>`<option value="${esc(n.ten)}">`).join('');
   const tu=tuanISO(homNay());
-  $('dlGiao').innerHTML=[S.toi.ten,'Tự phát sinh',`Giao ban T.${tu.tuan}`].concat(S.nhanSu.filter(n=>n.quyen!=='NV').map(n=>n.ten)).map(x=>`<option value="${esc(x)}">`).join('');
+  const khac=S.nhanSu.filter(n=>chuan(n.ten)!==chuan(S.toi.ten)).map(n=>n.ten);
+  $('dlGiao').innerHTML=(laQL()?[S.toi.ten,'Tự phát sinh',`Giao ban T.${tu.tuan}`]:['Tự phát sinh']).concat(khac).map(x=>`<option value="${esc(x)}">`).join('');
   $('gLoai').innerHTML=LOAI.map(x=>`<option>${x}</option>`).join('');
   const d=new Date(), thTruoc=new Date(d.getFullYear(), d.getMonth()-(d.getDate()<=10?1:0), 1);
   $('mThang').value=iso(d).slice(0,7); $('kThang').value=iso(thTruoc).slice(0,7);
@@ -565,14 +566,16 @@ function taiFile(noiDung, ten, mime){ const a=document.createElement('a'); a.hre
 /* ===================== TAB: GIAO VIỆC ===================== */
 function veGiao(){
   const ql=laQL();
-  $('giaoTitle').textContent= ql?'Giao việc mới':'Ghi việc tự phát sinh';
+  $('giaoTitle').textContent= ql?'Giao việc mới':'Ghi việc của tôi';
   $('giaoNote').innerHTML = ql? 'Đủ 4 yếu tố: <b>việc gì · cho ai · hạn nào · mức ưu tiên</b>. Có đầu ra cụ thể, không giao việc mơ hồ. Việc lớn, liên phòng, có rủi ro pháp lý/tài chính → lập thêm Phiếu giao việc BM-HCNS-14.02.'
-    : 'Việc bạn tự thấy cần làm, chưa ai giao — ghi vào sổ để được tính điểm <b>Chủ động (KPI 3.2)</b>.';
+    : 'Ghi việc <b>bạn được giao</b> (kể cả người phòng khác giao): ô <b>Người giao</b> chọn <b>đúng tên người giao</b>. Việc tự thấy cần làm, chưa ai giao → chọn <b>Tự phát sinh</b> (tính điểm Chủ động – KPI 3.2). Người giao sẽ thấy việc này trong sổ của họ.';
   const ds = ql? S.nhanSu : S.nhanSu.filter(n=>chuan(n.ten)===chuan(S.toi.ten));
   $('gNhan').innerHTML=(ql?'<option value="">— Chọn —</option>':'')+ds.map(n=>`<option>${esc(n.ten)}</option>`).join('');
   $('gNhan2').innerHTML='<option value="">—</option>'+S.nhanSu.map(n=>`<option>${esc(n.ten)}</option>`).join('');
   $('gNhan2').disabled=!ql;
-  $('gGiao').value= ql? S.toi.ten : 'Tự phát sinh'; $('gGiao').disabled=!ql;
+  if(ql){ if(!$('gGiao').value) $('gGiao').value=S.toi.ten; $('gGiao').placeholder=''; }
+  else { $('gGiao').placeholder='Gõ/chọn tên người giao, hoặc Tự phát sinh'; }
+  $('gGiao').disabled=false;
   if(!$('gNgay').value) $('gNgay').value=homNay();
 }
 $('btnGiao').onclick=async()=>{
@@ -582,6 +585,11 @@ $('btnGiao').onclick=async()=>{
   if(!o.ten) return toast('Nhập tên công việc.',true);
   if(!$('gNhan').value) return toast('Chọn người nhận.',true);
   if(!o.han) return toast('Chọn hạn hoàn thành.',true);
+  if(!laQL()){
+    if(!$('gGiao').value.trim()) return toast('Ghi tên người giao (hoặc Tự phát sinh).',true);
+    const ng=S.nhanSu.find(n=>chuan(n.ten)===chuan(o.nguoiGiao));
+    if(ng) o.nguoiGiao=ng.ten; else if(!/^tự phát sinh$/i.test(o.nguoiGiao)) return toast('Người giao phải là đúng tên trong danh sách nhân sự, hoặc Tự phát sinh.',true);
+  }
   if(o.han<o.ngayGiao) return toast('Hạn đang trước ngày giao.',true);
   $('btnGiao').disabled=true;
   try{
@@ -948,7 +956,8 @@ function demoApi(op, d){
   if(op==='taiDuLieu') return {ok:true,viec:db.viec,baoCao:db.baoCao,kpi:db.kpi,gioMayChu:luc};
   if(op==='luuViec'){
     const v=d.viec;
-    if(!v.ma){ if(u.quyen==='NV'){ v.nguoiGiao='Tự phát sinh'; v.nguoiNhan=u.ten; }
+    if(!v.ma){ if(u.quyen==='NV'){ v.nguoiNhan=u.ten; if(!db.nhanSu.some(n=>chuan(n.ten)===chuan(v.nguoiGiao))||chuan(v.nguoiGiao)===chuan(u.ten)) v.nguoiGiao='Tự phát sinh'; }
+      const tuGhi=chuan(v.nguoiNhan)===chuan(u.ten)&&chuan(v.nguoiGiao)!==chuan(u.ten); if(tuGhi){ v.trangThai='Đang làm'; v.phanHoi='Đã xác nhận'; }
       const ph=(db.nhanSu.find(n=>chuan(n.ten)===chuan(String(v.nguoiNhan).split(/[;,]/)[0]))||u).phong, pre=`GV-${ph}-${v.ngayGiao.slice(2,4)}${v.ngayGiao.slice(5,7)}-`;
       const n=db.viec.filter(x=>x.ma.startsWith(pre)).length+1;
       const moi={ma:pre+pad(n),phong:ph,phanHoi:/tự phát sinh/i.test(v.nguoiGiao)?'Đã xác nhận':'Đang chờ',trangThai:/tự phát sinh/i.test(v.nguoiGiao)?'Đang làm':'Mới giao',phanTram:'',ngayHT:'',dTienDo:'',dChatLuong:'',dThaiDo:'',nguoiCham:'',nguon:'App',...v,capNhatLuc:luc,nguoiCapNhat:u.ten};
