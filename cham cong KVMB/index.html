@@ -46,6 +46,14 @@
   .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}
   .pill.g{background:#dcfce7;color:var(--green)} .pill.a{background:#fef3c7;color:var(--amber)} .pill.r{background:#fee2e2;color:var(--red)}
   h2{font-size:15px;margin:0 0 6px}
+  /* Camera trong app (14/12/2026) — mở thẳng camera như Timemark, không qua app Máy ảnh của máy */
+  .camBox{position:fixed;inset:0;background:#000;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px}
+  .camBox video{width:100%;max-width:520px;max-height:68vh;border-radius:14px;background:#111;object-fit:cover;transform:scaleX(-1)}
+  .camBox .camMsg{color:#fff;font-size:14px;text-align:center;margin:10px 0;line-height:1.5;max-width:520px}
+  .camBox .camBtns{display:flex;gap:10px;width:100%;max-width:520px}
+  .camBox .camBtns button{flex:1;border:none;border-radius:12px;padding:15px 10px;font-size:16px;font-weight:800;cursor:pointer}
+  .camBox .chup{background:var(--brand);color:#fff} .camBox .huy{background:#374151;color:#fff}
+  .camBox .doi{background:transparent;color:#cbd5e1;border:1px solid #475569!important;font-size:14px;font-weight:600;margin-top:10px;max-width:520px;width:100%}
 </style>
 </head>
 <body>
@@ -101,7 +109,13 @@
         <button class="big out" id="btnOut">CHẤM RA<small>Clock Out</small></button>
       </div>
       <input type="file" id="cam" accept="image/*" capture="user" class="hidden">
-      <p class="muted" id="anhNote" style="margin:10px 0 0">📷 Bấm chấm sẽ mở camera trước để chụp ảnh khuôn mặt (thay ảnh Timemark).</p>
+      <div id="camBox" class="camBox hidden">
+        <video id="camVid" autoplay playsinline muted></video>
+        <div class="camMsg" id="camMsg">Đưa khuôn mặt vào khung rồi bấm CHỤP.</div>
+        <div class="camBtns"><button class="huy" id="camHuy">Huỷ</button><button class="chup" id="camChup">📷 CHỤP</button></div>
+        <button class="doi camBtns" id="camHeThong">Không mở được? Dùng máy ảnh của điện thoại</button>
+      </div>
+      <p class="muted" id="anhNote" style="margin:10px 0 0">📷 Bấm chấm sẽ mở camera ngay trong app để chụp ảnh khuôn mặt (thay ảnh Timemark). Lần đầu trình duyệt hỏi quyền camera — chọn Cho phép.</p>
       <p class="muted" style="margin:6px 0 0">Giờ ghi nhận là <b>giờ máy chủ</b> lúc bấm (không lấy giờ điện thoại). Cần bật định vị để đối chiếu địa điểm dự án.</p>
     </div>
 
@@ -326,9 +340,41 @@ function batDauCham(loai){
   const n=nsHienTai();
   if(!n) return toast('Chọn họ và tên trước.',true);
   if(n.canPin && !$('pin').value) return toast('Nhập mã PIN.',true);
-  if(data?.cauHinh?.batBuocAnh){ choLoai=loai; $('cam').value=''; $('cam').click(); }
-  else cham(loai,null);
+  if(!data?.cauHinh?.batBuocAnh) return cham(loai,null);
+  choLoai=loai;
+  if(navigator.mediaDevices?.getUserMedia) moCamera(loai);
+  else { $('cam').value=''; $('cam').click(); }   // trình duyệt cũ: dùng máy ảnh của điện thoại
 }
+/* Camera ngay trong app: gọi thẳng phần cứng camera như Timemark (14/12/2026).
+   Máy có app Máy ảnh bị lỗi vẫn chụp được; không chọn được ảnh cũ trong thư viện. */
+let camStream=null;
+function tatCamera(){ if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; } $('camVid').srcObject=null; $('camBox').classList.add('hidden'); }
+async function moCamera(loai){
+  $('camBox').classList.remove('hidden'); $('camChup').disabled=true;
+  $('camMsg').textContent='Đang mở camera…';
+  try{
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
+    const v=$('camVid'); v.srcObject=camStream; await v.play().catch(()=>{});
+    $('camMsg').textContent='Đưa khuôn mặt vào khung rồi bấm CHỤP.'; $('camChup').disabled=false;
+  }catch(e){
+    if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
+    $('camMsg').innerHTML=(e.name==='NotAllowedError'
+      ? '⚠ Bạn đã chặn quyền camera cho trang này. Bật lại: biểu tượng ổ khoá cạnh địa chỉ (hoặc Cài đặt trình duyệt) › Quyền › Camera › Cho phép.'
+      : '⚠ Không mở được camera trong app ('+esc(e.name||e.message)+').')+'<br>Bấm nút dưới để dùng máy ảnh của điện thoại.';
+  }
+}
+$('camHuy').onclick=()=>{ tatCamera(); choLoai=null; };
+$('camHeThong').onclick=()=>{ tatCamera(); $('cam').value=''; $('cam').click(); };  // choLoai giữ nguyên cho onchange
+$('camChup').onclick=()=>{
+  const v=$('camVid'), loai=choLoai;
+  if(!v.videoWidth||!loai) return;
+  const k=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight));
+  const cv=document.createElement('canvas'); cv.width=Math.round(v.videoWidth*k); cv.height=Math.round(v.videoHeight*k);
+  cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
+  const anh=cv.toDataURL('image/jpeg',0.72);
+  tatCamera(); choLoai=null;
+  cham(loai, anh, Date.now());
+};
 $('cam').onchange=async()=>{
   const f=$('cam').files[0], loai=choLoai; choLoai=null;
   if(!f||!loai) return;
