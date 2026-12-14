@@ -321,7 +321,10 @@ async function apiConfig(){
 /* ===================== KHỞI ĐỘNG ===================== */
 function docHash(){
   const h=new URLSearchParams(location.hash.slice(1));
-  if (h.get('url') && h.get('key')) { cfg={url:h.get('url'),key:h.get('key')}; localStorage.setItem(LS.cfg, JSON.stringify(cfg)); history.replaceState(null,'',location.pathname+location.search); }
+  if (h.get('url') && h.get('key')) { cfg={url:h.get('url'),key:h.get('key')}; localStorage.setItem(LS.cfg, JSON.stringify(cfg)); }
+  // Giữ thông tin kết nối trên thanh địa chỉ: iPhone "Thêm vào MH chính" lưu đúng URL đang mở
+  // và app ngoài màn hình chính có bộ nhớ riêng, không dùng chung với Safari.
+  else if (cfg.url && cfg.key) { history.replaceState(null,'',location.pathname+location.search+'#url='+cfg.url+'&key='+encodeURIComponent(cfg.key)); }
 }
 async function khoiDong(){
   docHash();
