@@ -108,3 +108,4 @@ Hiện 3 địa điểm đang là toạ độ ước lượng và 4 dự án ch�
 - Không đổi tên sheet, không chèn cột ở *Nhật ký chấm công*: app ghi theo vị trí cột.
 
 - **Camera trong app (14/12/2026):** bấm Chấm vào/ra sẽ mở camera ngay trong trang (gọi thẳng phần cứng như Timemark; mặc định cam sau, có nút 🔄 Đổi cam, máy tự nhớ lựa chọn — 15/12/2026), không qua app Máy ảnh của điện thoại → máy có app Máy ảnh bị lỗi vẫn chụp được, và không chọn được ảnh cũ trong thư viện. Không mở được thì có nút "Dùng máy ảnh của điện thoại" (cách cũ). Lần đầu trình duyệt hỏi quyền camera → Cho phép.
+- **Khung thông tin trên ảnh (16/12/2026):** ảnh chấm công tự in khung góc dưới-trái kiểu Timemark: logo KVMB, VÀO CA/TAN CA + giờ, ngày – thứ, họ tên – phòng, địa điểm (dự án gần nhất hoặc "Ngoài phạm vi"), toạ độ ±sai số, mã ảnh. Giờ trên ảnh là giờ điện thoại; giờ tính công vẫn là giờ máy chủ.
