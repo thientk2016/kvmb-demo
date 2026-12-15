@@ -107,4 +107,4 @@ Hiện 3 địa điểm đang là toạ độ ước lượng và 4 dự án ch�
 - Sửa `Code.gs` xong phải **Triển khai ▸ Quản lý triển khai ▸ sửa ▸ Phiên bản mới** thì mới có hiệu lực.
 - Không đổi tên sheet, không chèn cột ở *Nhật ký chấm công*: app ghi theo vị trí cột.
 
-- **Camera trong app (14/12/2026):** bấm Chấm vào/ra sẽ mở camera ngay trong trang (gọi thẳng phần cứng như Timemark), không qua app Máy ảnh của điện thoại → máy có app Máy ảnh bị lỗi vẫn chụp được, và không chọn được ảnh cũ trong thư viện. Không mở được thì có nút "Dùng máy ảnh của điện thoại" (cách cũ). Lần đầu trình duyệt hỏi quyền camera → Cho phép.
+- **Camera trong app (14/12/2026):** bấm Chấm vào/ra sẽ mở camera ngay trong trang (gọi thẳng phần cứng như Timemark; mặc định cam sau, có nút 🔄 Đổi cam, máy tự nhớ lựa chọn — 15/12/2026), không qua app Máy ảnh của điện thoại → máy có app Máy ảnh bị lỗi vẫn chụp được, và không chọn được ảnh cũ trong thư viện. Không mở được thì có nút "Dùng máy ảnh của điện thoại" (cách cũ). Lần đầu trình duyệt hỏi quyền camera → Cho phép.
