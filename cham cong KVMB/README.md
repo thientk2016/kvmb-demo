@@ -109,3 +109,14 @@ Hiện 3 địa điểm đang là toạ độ ước lượng và 4 dự án ch�
 
 - **Camera trong app (14/12/2026):** bấm Chấm vào/ra sẽ mở camera ngay trong trang (gọi thẳng phần cứng như Timemark; mặc định cam sau, có nút 🔄 Đổi cam, máy tự nhớ lựa chọn — 15/12/2026), không qua app Máy ảnh của điện thoại → máy có app Máy ảnh bị lỗi vẫn chụp được, và không chọn được ảnh cũ trong thư viện. Không mở được thì có nút "Dùng máy ảnh của điện thoại" (cách cũ). Lần đầu trình duyệt hỏi quyền camera → Cho phép.
 - **Khung thông tin trên ảnh (16/12/2026):** ảnh chấm công tự in khung góc dưới-trái kiểu Timemark: logo KVMB, VÀO CA/TAN CA + giờ, ngày – thứ, họ tên – phòng, địa điểm (dự án gần nhất hoặc "Ngoài phạm vi"), toạ độ ±sai số, mã ảnh. Giờ trên ảnh là giờ điện thoại; giờ tính công vẫn là giờ máy chủ.
+
+## Cập nhật 16/12/2026 — Sheet chống sai cho HCNS + bảng công tháng
+- **Mã NV** (Danh mục NS cột A) theo mã MISA `NV` + 5 số. Thêm người mới ở dòng trống cuối → máy tự cấp số tiếp theo (HCNS đối chiếu MISA, sửa được). Mã sai dạng / trùng → nền đỏ, không cho lưu. Trùng họ tên → máy tự thêm mã vào sau tên, vd "Nguyễn Văn An (NV00015)", và báo ở góc màn hình.
+- **Nghỉ việc: KHÔNG xoá dòng**, chỉ đổi Trạng thái. Không đổi tên người đã có dữ liệu.
+- **Bảng chấm công tháng** dựng đúng mẫu MISA gửi HCNS (ký hiệu +, -, KL, KL ½, -;KL ½, P, P ½, L, ?; nhóm theo đơn vị; công hưởng / không hưởng 100% lương; đi muộn, về sớm; ghi chú tự viết). Tự hiện tháng hiện tại; xem tháng cũ: gõ tháng vào C5, năm vào C6. Tự tính lại mỗi giờ. Menu **Chấm công ▸ Xuất file bảng công tháng gửi HCNS**.
+- Ngày bắt đầu dùng app ở **Cấu hình!B16** (10/12/2026): ngày trước mốc để trống, ghi chú "chấm bằng Timemark". Cho tới khi mọi người dùng hẳn app, bảng công tính lương chính thức vẫn là bảng tổng hợp cả 2 nguồn trên ổ D.
+- Sheet mới: Chi tiết theo ngày, Lịch nghỉ lễ (nghỉ lễ / làm bù), Quy ước ký hiệu. Sheet "Chuyên cần tháng" (đổi tên) và "Theo dõi phép" bỏ năm/tháng ghi cứng.
+- **Đơn "Quên chấm cả vào và ra"**: dòng 4 ghi đủ 2 giờ (Vào 08:30 – Ra 17:30); duyệt thì ghi cả giờ vào và giờ ra.
+- Ngày định dạng dd/mm/yyyy (khu vực file: Việt Nam).
+- Apps Script đã triển khai **Phiên bản 5 (16/12/2026 10:47)**, cùng link /exec cũ.
+- **7 ngày gần nhất (23/12/2026):** dưới mục "Hôm nay của bạn", app hiện 7 ngày gần nhất của người đang chọn (giờ vào – ra, công, trạng thái; ngày không có bản ghi ghi "Không chấm", Chủ nhật ghi "Chủ nhật"). Máy chủ trả thêm trường `tuan` trong `?action=homNay` (hàm `bayNgay_` trong Code.gs).

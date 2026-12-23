@@ -125,6 +125,8 @@
     <div class="card">
       <h2>Hôm nay của bạn</h2>
       <div id="today"><p class="muted">Chọn tên để xem.</p></div>
+      <h2 style="margin-top:14px">7 ngày gần nhất</h2>
+      <div id="tuan"><p class="muted">—</p></div>
     </div>
   </div>
 
@@ -304,6 +306,7 @@ async function taiHomNay(){
   try{
     const r = isDemo()? demoHomNay(n.ten) : await apiGet({action:'homNay',ten:n.ten});
     if(!r.ok) throw new Error(r.loi);
+    veTuan(r.tuan);
     if(!r.coBanGhi){ box.innerHTML='<p class="muted">Hôm nay bạn chưa chấm công.</p>'; return; }
     const dg=danhGia(r.vao,r.ra).map(([c,t])=>`<span class="pill ${c}">${esc(t)}</span>`).join(' ');
     box.innerHTML=`
@@ -315,6 +318,25 @@ async function taiHomNay(){
       <div class="row"><span>Địa điểm</span><span style="font-weight:500">${esc(r.diaDiem||'—')}</span></div>
       <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${dg}</div>`;
   }catch(e){ box.innerHTML=`<p class="muted" style="color:var(--red)">Không tải được: ${esc(e.message)}</p>`; }
+}
+/* 7 ngày gần nhất (23/12/2026) — dữ liệu lấy từ Nhật ký trên Sheet */
+function veTuan(ds){
+  const box=$('tuan'); if(!box) return;
+  if(!Array.isArray(ds)||!ds.length){ box.innerHTML='<p class="muted">—</p>'; return; }
+  const THU2=['CN','T2','T3','T4','T5','T6','T7'];
+  box.innerHTML=ds.map(x=>{
+    const d=new Date(x.ngay+'T00:00:00'), thu=THU2[d.getDay()], nn=x.ngay.slice(8,10)+'/'+x.ngay.slice(5,7);
+    let gio, tt, c='';
+    if(!x.coBanGhi){ gio='—'; tt = d.getDay()===0 ? 'Chủ nhật' : (x.ngay===ngayISO(new Date())?'Chưa chấm':'Không chấm'); c = d.getDay()===0||x.ngay===ngayISO(new Date()) ? '' : 'r'; }
+    else {
+      gio=(x.vao||'—')+' – '+(x.ra||'—');
+      tt=x.trangThai||x.loai||'';
+      c=/Đủ công|đã duyệt/i.test(tt)?'g':(/muộn|sớm|Thiếu/i.test(tt)?'a':(/Không chấm/i.test(tt)?'r':''));
+    }
+    const cong=(x.cong!==undefined&&x.cong!=='')?`<b>${esc(x.cong)}</b> công`:'';
+    return `<div class="row" style="align-items:flex-start"><span style="min-width:62px"><b style="color:var(--ink)">${thu}</b> ${nn}</span>
+      <span style="text-align:right;font-weight:500">${esc(gio)} ${cong?'· '+cong:''}<br>${tt?`<span class="pill ${c}" style="margin-top:3px">${esc(tt)}</span>`:''}</span></div>`;
+  }).join('');
 }
 function veViTri(){
   const b=$('locBox');
