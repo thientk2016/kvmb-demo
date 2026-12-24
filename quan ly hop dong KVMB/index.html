@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KVMB — Quản lý hợp đồng cho thuê</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KVMB Hợp đồng">
 <style>
   :root{
     --bg:#f4f6f8; --card:#fff; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb;
@@ -697,6 +703,10 @@ render(); showSync();
 if(CLOUD && CLOUD.url) pull(true);
 document.addEventListener('visibilitychange', () => { if(!document.hidden && CLOUD && CLOUD.url && Date.now() - SYNC.lastLoad > 120000) pull(false); });
 window.addEventListener('online', () => flush());
+</script>
+<script>
+/* Cài app trên máy tính / điện thoại (PWA) */
+if('serviceWorker' in navigator && location.protocol==='https:'){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }
 </script>
 </body>
 </html>
