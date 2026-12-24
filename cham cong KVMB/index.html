@@ -735,12 +735,17 @@ $('btnCloseCfg').onclick=()=>$('settingCard').classList.add('hidden');
 $('btnSaveCfg').onclick=()=>{
   cfg.url=$('cfgUrl').value.trim(); cfg.key=$('cfgKey').value.trim();
   if(cfg.url && !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(cfg.url)) return toast('Link phải có dạng https://script.google.com/macros/s/…/exec',true);
-  localStorage.setItem(LS.url,cfg.url); localStorage.setItem(LS.key,cfg.key);
+  localStorage.setItem(LS.url,cfg.url); localStorage.setItem(LS.key,cfg.key); ganLinkKetNoi();
   $('settingCard').classList.add('hidden'); khoiDong();
 };
 // Cho phép HCNS gửi 1 link cài sẵn: index.html#url=...&key=...
 (function(){ const h=new URLSearchParams(location.hash.slice(1));
   if(h.get('url')){ cfg.url=h.get('url'); cfg.key=h.get('key')||''; localStorage.setItem(LS.url,cfg.url); localStorage.setItem(LS.key,cfg.key); /* GIỮ #url=…&key=… trên thanh địa chỉ: iPhone 'Thêm vào MH chính' lưu nguyên link; app ngoài màn hình chính có bộ nhớ riêng nên cần link đầy đủ (sửa 09/12, áp lại 11/12/2026) */ } })();
+/* Đã kết nối mà thanh địa chỉ chưa có #url=…&key=… thì tự gắn vào, để "Thêm vào MH chính" / cài app luôn mang theo kết nối
+   (app ngoài màn hình chính có bộ nhớ riêng, không thấy cài đặt đã lưu trong Safari) – sửa 24/12/2026 */
+function ganLinkKetNoi(){ try{ if(cfg.url && !new URLSearchParams(location.hash.slice(1)).get('url'))
+  history.replaceState(null,'',location.pathname+location.search+'#url='+encodeURIComponent(cfg.url)+'&key='+encodeURIComponent(cfg.key)); }catch(e){} }
+ganLinkKetNoi();
 khoiDong();
 </script>
 <script>
