@@ -7,6 +7,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@500;700;800&family=Roboto:wght@500;700&display=swap&subset=vietnamese" rel="stylesheet">
 <title>Chấm công KVMB</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chấm công">
 <style>
   :root{--bg:#f4f6f8;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;
     --brand:#0f766e;--brand-2:#0d9488;--red:#dc2626;--amber:#b45309;--green:#15803d;--blue:#1d4ed8;
@@ -737,6 +742,10 @@ $('btnSaveCfg').onclick=()=>{
 (function(){ const h=new URLSearchParams(location.hash.slice(1));
   if(h.get('url')){ cfg.url=h.get('url'); cfg.key=h.get('key')||''; localStorage.setItem(LS.url,cfg.url); localStorage.setItem(LS.key,cfg.key); /* GIỮ #url=…&key=… trên thanh địa chỉ: iPhone 'Thêm vào MH chính' lưu nguyên link; app ngoài màn hình chính có bộ nhớ riêng nên cần link đầy đủ (sửa 09/12, áp lại 11/12/2026) */ } })();
 khoiDong();
+</script>
+<script>
+/* Cài app trên máy tính / điện thoại (PWA) */
+if('serviceWorker' in navigator && location.protocol==='https:'){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }
 </script>
 </body>
 </html>
